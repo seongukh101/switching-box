@@ -20,49 +20,50 @@
 
 PC가 갑자기 느려지면 우리는 작업 관리자를 열고, 숫자를 보고, 그래서 뭘 해야 하는지는 모른 채 닫습니다.
 
-스위칭 박스는 그 숫자를 문장으로 바꿔 줍니다. **무엇이, 얼마나, 어느 앱 때문에** 바빴는지 말해 주고, 정말 바쁠 때만 뒤쪽 앱이 잠깐 양보하게 합니다. 그리고 원래대로 돌려놓습니다.
+스위칭 박스는 그 숫자를 문장으로 바꿔 줍니다. **무엇이, 얼마나, 어느 앱 때문에** 바빴는지 말해 주고, 정말 바쁠 때는 뒤쪽 앱이 잠깐 양보하게 합니다. 여러분은 하던 일을 계속하시면 됩니다.
 
 ## 부엉이가 하는 일
 
-<img src="docs/insight.png" alt="최근 5분 그래프와 그 아래의 피크 해석" width="100%">
+### 1. 왜 바빴는지 말해 줘요
 
-**이유를 말해요.** 그래프가 치솟은 순간을 고르면 어느 앱 때문이었는지 알려 줍니다. 근거가 부족하면 짐작하지 않고 "원인 미확정"이라고 씁니다.
+<img src="docs/insight.png" alt="CPU, RAM, SSD의 최근 5분 그래프와 그 아래의 쉬운 설명" width="100%">
 
-**잠깐만 양보시켜요.** 전체 CPU가 75%를 넘으면 뒤쪽 앱의 CPU 우선순위를 한 단계 낮추고, 길어도 6초 뒤에 되돌립니다. 직접 고른 앱은 1분 동안 양보시킬 수 있습니다.
+최근 5분의 흐름을 보여 주고, 그래프가 치솟은 순간이 어느 앱 때문이었는지 쉬운 말로 설명합니다. 근거가 부족하면 짐작하지 않고 "원인 미확정"이라고 씁니다.
 
-**반드시 되돌려요.** 앱이 비정상 종료돼도 우선순위를 되돌리도록, 복원만 맡는 작은 프로그램이 함께 실행됩니다.
+### 2. 바쁠 때 순서를 정리해 줘요
 
-**하지 않는 일도 정해 뒀어요.** 앱을 강제로 끄지 않습니다. 메모리를 억지로 비우지 않습니다. 지금 쓰는 창, Windows, 보안 프로그램은 건드리지 않습니다.
+<img src="docs/apps.png" alt="앱별 사용량 표와 1분 양보시키기 버튼" width="100%">
+
+전체 CPU가 75%를 넘으면 뒤쪽 앱의 CPU 우선순위를 잠깐 낮춥니다. 길어도 6초 뒤에는 원래대로 돌려놓습니다. 직접 고른 앱을 1분 동안 양보시킬 수도 있습니다.
+
+### 3. 온도와 사용량을 한눈에 보여 줘요
+
+맨 위 화면의 다이얼은 CPU 온도와 클럭, 유리그릇은 CPU, RAM, SSD 사용량입니다. 그릇이 차오를수록 PC가 바쁜 거예요. 창을 닫으면 부엉이는 트레이에서 계속 지켜봅니다.
 
 <details>
 <summary><b>전체 대시보드 보기</b></summary>
 <br>
-<img src="docs/dashboard.png" alt="전체 대시보드: 사용량, 그래프, 앱별 사용량 표" width="100%">
+<img src="docs/dashboard.png" alt="전체 대시보드" width="100%">
 </details>
 
 <sub>그림의 앱 이름과 수치는 화면을 보여 드리기 위한 예시입니다.</sub>
 
 ## 솔직하게 말할게요
 
-- **"몇 배 빨라집니다"라고 말하지 않겠습니다.** 우선순위가 바뀌고 되돌아오는 것은 확인했지만, 체감 속도가 얼마나 좋아지는지는 아직 재지 못했습니다.
-- **이 앱도 CPU를 씁니다.** i7-1165G7 노트북에서 한 번 재 보니 창을 볼 때 코어 하나의 약 18%, 트레이에 있을 때 약 12%였습니다. 더 줄이고 싶습니다.
-- **코드 서명이 없습니다.** Windows가 "알 수 없는 게시자"라고 경고하거나 실행을 막을 수 있습니다. 불안하면 설치하지 않으셔도 됩니다. Windows 보안 기능은 끄지 마세요.
-- **드라이버를 설치합니다.** CPU 온도와 클럭을 읽으려면 공식 서명된 [PawnIO](https://pawnio.eu/) 드라이버와 관리자 승인이 필요합니다. 거절해도 앱은 설치되고, 온도와 클럭만 비어 있습니다.
+**PC가 빨라지는 앱은 아닙니다. 하지만 신경 쓰지 않아도, 부엉이가 최선을 다해 관리해 드립니다.**
 
-### 확인한 것과 아직 모르는 것
-
-| 확인했어요 | 아직 확인하지 못했어요 |
-|---|---|
-| AMD 데스크톱(Ryzen 7 9800X3D, Windows 11)에서 설치, 온도와 클럭, 자동 시작, 제거, 재설치 | Windows 10, 그 밖의 여러 PC |
-| 관리자 승인을 거절했을 때의 안내 | WebView2가 없는 PC에서의 자동 설치 |
-| 드라이버를 남기는 제거와 함께 지우는 제거 | 설치 중에 다시 시작이 필요할 때의 안내 |
-| 시험용 프로그램으로 우선순위 적용과 복원 | 실제 업무에서 느껴지는 속도 변화 |
-
-설치와 제거는 이전 설치 파일을 한 번 설치했다가 지운 PC에서 검수했습니다. 그 과정에서 제거가 멈추는 버그를 찾아 고친 뒤 처음부터 다시 했습니다.
+- 바쁜 순간을 대신 지켜보고, 이유를 기록해 둡니다.
+- 지금 쓰는 앱이 먼저 일할 수 있게 뒤쪽 앱의 순서를 잠깐 바꿉니다.
+- 바꾼 것은 원래대로 돌려놓습니다. 스위칭 박스가 갑자기 꺼져도 복원만 맡는 작은 프로그램이 이어받습니다.
+- 앱을 강제로 끄거나 메모리를 억지로 비우지 않습니다. 지금 쓰는 창, Windows, 보안 프로그램은 건드리지 않습니다.
 
 ## 설치
 
-64비트(x64) Windows용입니다.
+64비트(x64) Windows용 **첫 시험판**입니다.
+
+> **설치 전에 알아 두세요**
+> - 아직 코드 서명이 없어서 Windows가 "알 수 없는 게시자"라고 경고하거나 막을 수 있습니다. Windows 보안 기능은 끄지 마세요.
+> - CPU 온도와 클럭을 읽을 때 공식 서명된 [PawnIO](https://pawnio.eu/) 드라이버와 관리자 승인이 필요합니다. 거절해도 나머지는 그대로 쓸 수 있습니다.
 
 1. Releases에서 `SwitchingBox-v24-preview1-win-x64.zip`을 받아 압축을 풉니다.
 2. `SwitchingBoxSetup.exe`를 엽니다. 명령어를 입력할 일은 없습니다.
@@ -79,6 +80,22 @@ Get-FileHash .\SwitchingBoxSetup.exe
 `DC991EE3DA9FD8DD9301D5EFEF455494B90331FFF0F7B5ABD92DCCE46CAA4C19`
 
 **제거:** 트레이의 부엉이에서 앱을 종료하고, 시작 메뉴의 "스위칭 박스 v24 제거"를 엽니다. 드라이버까지 지울지는 직접 고릅니다. 보고서와 개인 설정은 남습니다.
+
+<details>
+<summary><b>어디까지 확인했나요?</b></summary>
+<br>
+
+| 확인했어요 | 아직 확인하지 못했어요 |
+|---|---|
+| AMD 데스크톱(Ryzen 7 9800X3D, Windows 11)에서 설치, 온도와 클럭, 자동 시작, 제거, 재설치 | Windows 10, 그 밖의 여러 PC |
+| 관리자 승인을 거절했을 때의 안내 | WebView2가 없는 PC에서의 자동 설치 |
+| 드라이버를 남기는 제거와 함께 지우는 제거 | 설치 중에 다시 시작이 필요할 때의 안내 |
+| 시험용 프로그램으로 우선순위 적용과 복원 | 실제 업무에서 느껴지는 속도 변화 |
+
+- 설치와 제거는 이전 설치 파일을 한 번 설치했다가 지운 PC에서 검수했습니다. 그때 찾은 제거 버그를 고친 뒤 처음부터 다시 했습니다.
+- 이 앱도 CPU를 조금 씁니다. i7-1165G7 노트북에서 한 번 재 보니 창을 볼 때 코어 하나의 약 18%, 트레이에 있을 때 약 12%였습니다.
+
+</details>
 
 ## 내 정보는 어디로 가나요?
 
@@ -119,12 +136,14 @@ Visual Studio 없이 Windows에 들어 있는 C# 컴파일러로 만듭니다. �
 
 It is a small Windows monitor with an owl. Instead of only showing "CPU 90%", it explains in plain sentences what went up, by how much, and which app was behind it. If the evidence is weak, it says so. When the whole CPU is above 75%, it lowers a background app's priority by one step for up to 6 seconds, then puts it back. It never kills apps or force-clears memory, and it sends no data anywhere.
 
+**It won't make your PC a faster PC. It quietly does its best to look after it, so you don't have to.**
+
 Before you install:
 
 - This is a preview. The interface is Korean only.
 - The installer is not code-signed, so Windows may warn you or block it. Please don't turn off Windows security for it.
 - CPU temperature and clock need the officially signed PawnIO driver and administrator approval. If you decline, the rest of the app still installs.
-- We verified that priorities change and are restored. We have not measured how much faster a PC feels, so we make no claim about it.
+- We verified that priorities change and are restored. We have not measured any change in how fast a PC feels.
 - Install and removal were tested on one Windows 11 desktop (Ryzen 7 9800X3D). Windows 10 is untested.
 
 Source code is MIT. The character art and icon are not.
