@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -12,12 +12,24 @@ using Microsoft.Win32;
 using System.Runtime.InteropServices;
 
 internal static class Setup {
-    const string App = "스위칭 박스 v24";
-    const string Marker = "SwitchingBox.NightOptimization.Installer.v24";
+    static bool? languageOverride; static bool isolatedQa;
+    static bool English {
+        get {
+            if(languageOverride.HasValue) return languageOverride.Value;
+            try {
+                string f=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SwitchingBox.NightOptimization.v25","Language.txt");
+                if(File.Exists(f)) { string v=File.ReadAllText(f).Trim(); if(v=="en")return true; if(v=="ko")return false; }
+            } catch {}
+            return !System.Globalization.CultureInfo.CurrentUICulture.Name.StartsWith("ko",StringComparison.OrdinalIgnoreCase);
+        }
+    }
+    static string Ui(string ko,string en){return English?en:ko;}
+    const string App = "Switching Box v25";
+    const string Marker = "SwitchingBox.NightOptimization.Installer.v25";
     const string Launcher = "OwlDashboard.Launcher.exe";
     const string Maint = "SwitchingBoxMaintenance.exe";
-    const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\SwitchingBox.NightOptimization.Installer.v24";
-    static readonly string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SwitchingBox.NightOptimization.Installer.v24");
+    const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\SwitchingBox.NightOptimization.Installer.v25";
+    static readonly string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SwitchingBox.NightOptimization.Installer.v25");
     static readonly string Desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
     static readonly string Menu = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
     static readonly string Startup = Environment.GetFolderPath(Environment.SpecialFolder.Startup);
@@ -26,18 +38,19 @@ internal static class Setup {
     [STAThread] static int Main(string[] args) {
         try {
             if(args.Length==4 && args[0]=="--component-worker") return ComponentWorker(args[1],args[2],args[3]);
-            if (args.Length == 2 && args[0] == "--verify") { try { Verify(args[1]); return 0; } catch(Exception e) { File.WriteAllText(args[1], "FAIL: "+e.ToString()); return 1; } }
-            if (args.Length == 1 && (args[0] == "--preview" || args[0] == "--preview-remove")) {
+            if (args.Length == 2 && args[0] == "--verify") { languageOverride=false; isolatedQa=true; try { Verify(args[1]); return 0; } catch(Exception e) { File.WriteAllText(args[1], "FAIL: "+e.ToString()); return 1; } }
+            if (args.Length == 1 && (args[0] == "--preview" || args[0] == "--preview-remove" || args[0] == "--preview-en" || args[0] == "--preview-remove-en")) { if(args[0].EndsWith("-en"))languageOverride=true;
                 Application.EnableVisualStyles();
-                using (var ui = new Screen(args[0] == "--preview-remove", true)) Application.Run(ui);
+                using (var ui = new Screen(args[0].StartsWith("--preview-remove"), true)) Application.Run(ui);
                 return 0;
             }
+            // Release candidate supports installation and removal.
             if (args.Length == 3 && args[0] == "--remove-worker") {
                 Environment.CurrentDirectory=Environment.SystemDirectory;
                 int id; long started;
                 if (!int.TryParse(args[1], out id) || !long.TryParse(args[2], out started)) return 2;
                 try { using (var p = Process.GetProcessById(id)) {
-                    if (p.StartTime.ToUniversalTime().Ticks == started && !p.WaitForExit(12000)) throw new IOException("제거 프로그램을 다시 실행해 주세요.");
+                    if (p.StartTime.ToUniversalTime().Ticks == started && !p.WaitForExit(12000)) throw new IOException(Ui("제거 프로그램을 다시 실행해 주세요.", "Please run the uninstaller again."));
                 }} catch (ArgumentException) {}
                 Application.EnableVisualStyles();
                 using (var ui = new Screen(true, false)) Application.Run(ui);
@@ -47,7 +60,7 @@ internal static class Setup {
             if (args.Length == 1 && args[0] == "--remove") {
                 // The Start menu link starts here with the app folder as working folder. Never hold the folder we are about to delete.
                 Environment.CurrentDirectory=Environment.SystemDirectory;
-                if (!Same(Self, Path.Combine(Root, Maint))) throw new IOException("제거하려면 시작 메뉴에서 스위칭 박스 v24 제거를 열어 주세요.");
+                if (!Same(Self, Path.Combine(Root, Maint))) throw new IOException(Ui("시작 메뉴에서 Switching Box v25 Uninstall을 열어 주세요.","Open Switching Box v25 Uninstall from Start."));
                 string tmp = Path.Combine(Path.GetTempPath(),"SwitchingBoxMaintenance-" + Guid.NewGuid());
                 Directory.CreateDirectory(tmp);
                 string copy = Path.Combine(tmp, Maint);
@@ -61,7 +74,7 @@ internal static class Setup {
             using (var ui = new Screen(HasRegistration(Root) || Owned(Root), false)) Application.Run(ui);
             return 0;
         } catch(Exception e) {
-            MessageBox.Show(e.Message, App, MessageBoxButtons.OK, MessageBoxIcon.Error); return 1;
+            MessageBox.Show(e.Message, Ui(App,"Switching Box"), MessageBoxButtons.OK, MessageBoxIcon.Error); return 1;
         }
     }
     sealed class Screen : Form {
@@ -71,28 +84,28 @@ internal static class Setup {
         readonly CheckBox removePawn;
         public Screen(bool remove, bool safePreview) {
             removing=remove; preview=safePreview;
-            Text=App + (remove ? " 제거" : " 설치");
+            Text=Ui("스위칭 박스 v25","Switching Box v25") + (remove ? Ui(" 제거", " Uninstall") : Ui(" 설치", " Setup"));
             BackColor=Color.FromArgb(24,25,30); ForeColor=Color.WhiteSmoke;
-            Font=new Font("Malgun Gothic",10f); ClientSize=new Size(535,remove?332:260);
+            Font=new Font(English?"Segoe UI":"Malgun Gothic",10f); ClientSize=new Size(535,remove?332:260);
             StartPosition=FormStartPosition.CenterScreen;
             FormBorderStyle=FormBorderStyle.FixedDialog; MaximizeBox=false; MinimizeBox=false;
             Icon=Icon.ExtractAssociatedIcon(Self); AutoScaleMode=AutoScaleMode.Dpi;
             var title=new Label { Left=25,Top=22,Width=480,Height=40,Font=new Font(Font.FontFamily,19f,FontStyle.Bold),Text=Text,ForeColor=Color.FromArgb(255,169,100) };
             var note=new Label {Left=27,Top=77,Width=484,Height=72,Text=remove ?
-                "이 버전의 앱과 자동 시작만 제거해요.\r\n다른 버전과 보고서, 개인 설정은 그대로 남겨요." :
-                "앱과 필요한 구성 요소를 이 설치에서 연결해요.\r\n공식 도구로 기존 PawnIO를 제거하고 다시 설치해요. Windows 관리자 승인이 필요할 수 있어요."};
-            status=new Label {Left=27,Top=remove?207:157,Width=480,Height=32,ForeColor=Color.Silver,Text=preview?"화면 검수 모드 · 변경 없음":""};
-            action=new Button {Left=270,Top=remove?273:201,Width=113,Height=38,Text=remove?"제거":"설치",Enabled=!preview,BackColor=Color.FromArgb(245,153,82),ForeColor=Color.FromArgb(25,20,17),FlatStyle=FlatStyle.Flat};
-            cancel=new Button {Left=395,Top=remove?273:201,Width=113,Height=38,Text=preview?"닫기":"취소",BackColor=Color.FromArgb(51,54,64),ForeColor=Color.WhiteSmoke,FlatStyle=FlatStyle.Flat,DialogResult=DialogResult.Cancel};
+                Ui("이 버전의 앱과 자동 시작만 제거해요.\r\n다른 버전과 보고서, 개인 설정은 그대로 남겨요.", "Removes only this version and its startup registration.\r\nOther versions, reports and personal settings are kept.") :
+                Ui("앱과 필요한 구성 요소를 이 설치에서 연결해요.\r\n기존 PawnIO는 유지해요. 없으면 공식 드라이버를 설치하며 관리자 승인이 필요할 수 있어요.", "Installs the app and required components.\r\nExisting PawnIO is kept. If missing, the official driver can be installed with administrator approval.")};
+            status=new Label {Left=27,Top=remove?207:157,Width=480,Height=32,ForeColor=Color.Silver,Text=preview?Ui("화면 검수 모드 · 변경 없음", "Preview mode · No changes"):""};
+            action=new Button {Left=270,Top=remove?273:201,Width=113,Height=38,Text=remove?Ui("제거", "Uninstall"):Ui("설치", "Install"),Enabled=!preview,BackColor=Color.FromArgb(245,153,82),ForeColor=Color.FromArgb(25,20,17),FlatStyle=FlatStyle.Flat};
+            cancel=new Button {Left=395,Top=remove?273:201,Width=113,Height=38,Text=preview?Ui("닫기", "Close"):Ui("취소", "Cancel"),BackColor=Color.FromArgb(51,54,64),ForeColor=Color.WhiteSmoke,FlatStyle=FlatStyle.Flat,DialogResult=DialogResult.Cancel};
             Controls.AddRange(new Control[]{title,note,status,action,cancel}); AcceptButton=action; CancelButton=cancel;
             if(remove) {
                 removalBar=new ProgressBar { Left=27,Top=245,Width=480,Height=8,Style=ProgressBarStyle.Marquee,MarqueeAnimationSpeed=28,Visible=false };
                 Controls.Add(removalBar);
                 removePawn=new CheckBox { Left=27,Top=142,Width=484,Height=26,
-                    Text="PawnIO 드라이버도 같이 삭제할까요?",Checked=false,Enabled=safePreview||PawnPresent(),
+                    Text=Ui("PawnIO 드라이버도 같이 삭제할까요?", "Also remove the PawnIO driver?"),Checked=false,Enabled=safePreview||(PawnPresent()&&!LegacySensorPresent()&&!LegacyAppPresent()),
                     ForeColor=Color.WhiteSmoke };
                 var shared=new Label {Left=47,Top=172,Width=460,Height=27,ForeColor=Color.Silver,
-                    Text="선택하면 PawnIO를 쓰는 다른 앱의 센서도 작동하지 않을 수 있어요."};
+                    Text=Ui("이전 센서가 있으면 선택할 수 없어요. 다른 앱도 영향을 받을 수 있어요.", "Unavailable with older sensor helpers. Other apps may be affected.")};
                 Controls.AddRange(new Control[]{removePawn,shared});
             }
             action.Click+=(s,e)=>Apply();
@@ -103,16 +116,16 @@ internal static class Setup {
                     action.Enabled=false; cancel.Enabled=false; removePawn.Enabled=false; ControlBox=false; removalBar.Visible=true;
                     Remove(Root,Setup.Menu,Startup,true,Desktop,removePawn.Checked,null,m=>{status.Text=m; Refresh();});
                     Close(); return; }
-                else { action.Enabled=false; cancel.Enabled=false; status.Text="필요한 구성 요소를 확인하는 중이에요…"; Refresh(); string warning=null; Install(Root,Setup.Menu,true,m=>{status.Text=m; Refresh();},Desktop,m=>warning=m); if(warning!=null) MessageBox.Show(this,"스위칭 박스는 설치했어요. 온도·클럭 연결은 보류됐어요.\r\n\r\n"+warning,App,MessageBoxButtons.OK,MessageBoxIcon.Information); Close(); return; }
+                else { action.Enabled=false; cancel.Enabled=false; status.Text=Ui("필요한 구성 요소를 확인하는 중이에요…", "Checking required components…"); Refresh(); string warning=null; Install(Root,Setup.Menu,true,m=>{status.Text=m; Refresh();},Desktop,m=>warning=m); if(warning!=null) MessageBox.Show(this,Ui("스위칭 박스는 설치했어요. 온도·클럭 연결은 보류됐어요.\r\n\r\n", "Switching Box was installed. Temperature and clock sensors are not connected.\r\n\r\n")+warning,Ui(App,"Switching Box"),MessageBoxButtons.OK,MessageBoxIcon.Information); Close(); return; }
 
-            } catch(Exception e) { action.Enabled=true; cancel.Enabled=true; status.Text=removing?"제거 작업을 끝내지 못했어요.":"설치하지 않았어요."; if(removing){ControlBox=true;removalBar.Visible=false;} MessageBox.Show(this, e.Message, App, MessageBoxButtons.OK,MessageBoxIcon.Warning); }
+            } catch(Exception e) { action.Enabled=true; cancel.Enabled=true; status.Text=removing?Ui("제거 작업을 끝내지 못했어요.", "Uninstall could not be completed."):Ui("설치하지 않았어요.", "Installation did not complete."); if(removing){ControlBox=true;removalBar.Visible=false;} MessageBox.Show(this, e.Message, Ui(App,"Switching Box"), MessageBoxButtons.OK,MessageBoxIcon.Warning); }
         }
     }
 
     static bool Same(string a,string b) { return String.Equals(a,b,StringComparison.OrdinalIgnoreCase); }
     static void Check(string p) {
         for (string q=Path.GetFullPath(p); q!=null; q=Path.GetDirectoryName(q)) {
-            try { if ((File.GetAttributes(q)&FileAttributes.ReparsePoint)!=0) throw new IOException("연결 경로는 변경하지 않아요."); }
+            try { if ((File.GetAttributes(q)&FileAttributes.ReparsePoint)!=0) throw new IOException(Ui("연결 경로는 변경하지 않아요.", "Linked paths are not modified.")); }
             catch(FileNotFoundException) {} catch(DirectoryNotFoundException) {}
         }
     }
@@ -134,18 +147,18 @@ internal static class Setup {
         using(var known=entry.Open())
             return sha.ComputeHash(disk).SequenceEqual(sha.ComputeHash(known));
     }
-    static string Link(string dir,bool removal) { return Path.Combine(dir, App+(removal?" 제거":"")+".lnk"); }
+    static string Link(string dir,bool removal) { return Path.Combine(dir, App+(removal?" Uninstall":"")+".lnk"); }
     static void WithLink(string path, Action<dynamic> fn) {
         Check(path); object shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")); object lnk=null;
         try { lnk=((dynamic)shell).CreateShortcut(path); fn(lnk); }
         finally { if(lnk!=null) Marshal.FinalReleaseComObject(lnk); Marshal.FinalReleaseComObject(shell); }
     }
     static void MakeLink(string path,string target,string args,string icon) {
-        if(File.Exists(path)) throw new IOException("같은 이름의 시작 메뉴 항목이 이미 있어요.");
+        if(File.Exists(path)) throw new IOException(Ui("같은 이름의 시작 메뉴 항목이 이미 있어요.", "A Start menu entry with this name already exists."));
         WithLink(path,l=> {
             l.TargetPath=target; l.Arguments=args; l.WorkingDirectory=Path.GetDirectoryName(target); l.IconLocation=icon+",0"; l.Save();
         });
-        if(!MatchesLink(path,target,args)) throw new IOException("시작 메뉴 등록을 확인하지 못했어요.");
+        if(!MatchesLink(path,target,args)) throw new IOException(Ui("시작 메뉴 등록을 확인하지 못했어요.", "Could not verify the Start menu registration."));
     }
     static bool MatchesLink(string p,string target,string args) {
         Check(p); if(!File.Exists(p))return false;
@@ -157,20 +170,29 @@ internal static class Setup {
 
     static ZipArchive Payload() {
         var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("SwitchingBox.App.zip");
-        if(s==null) throw new IOException("설치 파일 안에서 앱을 찾을 수 없어요.");
+        if(s==null) throw new IOException(Ui("설치 파일 안에서 앱을 찾을 수 없어요.", "App files are missing from the installer."));
         return new ZipArchive(s,ZipArchiveMode.Read,false);
     }
     static string ResolveEntry(string parent,string entry) {
-        if(String.IsNullOrWhiteSpace(entry)||entry.IndexOf(':')>=0||Path.IsPathRooted(entry)) throw new InvalidDataException("잘못된 설치 파일 이름이에요.");
+        if(String.IsNullOrWhiteSpace(entry)||entry.IndexOf(':')>=0||Path.IsPathRooted(entry)) throw new InvalidDataException(Ui("잘못된 설치 파일 이름이에요.", "Invalid installer file name."));
         string prefix=Path.GetFullPath(parent).TrimEnd(Path.DirectorySeparatorChar)+Path.DirectorySeparatorChar;
         string p=Path.GetFullPath(Path.Combine(parent,entry));
-        if(!p.StartsWith(prefix,StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("설치 폴더 밖에는 파일을 쓸 수 없어요.");
+        if(!p.StartsWith(prefix,StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException(Ui("설치 폴더 밖에는 파일을 쓸 수 없어요.","Files cannot be written outside the installation folder."));
         return p;
     }
     [DllImport("kernel32.dll")] static extern void GetNativeSystemInfo(IntPtr info);
     static bool IsX64() {
         var p=Marshal.AllocHGlobal(64);
         try { GetNativeSystemInfo(p); return Marshal.ReadInt16(p)==9; } finally { Marshal.FreeHGlobal(p); }
+    }
+    static bool LegacyAppPresent() { try { string p=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SwitchingBox.NightOptimization.Installer.v24",Launcher); return File.Exists(p); } catch { return true; } }
+    static bool LegacySensorPresent() {
+        try { string pf=Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+            return Directory.GetDirectories(pf,"SwitchingBox.FullPilotSensor.v*-*").Any(p=>!Path.GetFileName(p).StartsWith("SwitchingBox.FullPilotSensor.v25-",StringComparison.OrdinalIgnoreCase)) ||
+                Directory.GetDirectories(pf,"SwitchingBox.GuiPilotSensor.*").Length>0 ||
+                Directory.GetDirectories(pf,"SwitchingBox.PilotSensor.*").Length>0 ||
+                Directory.GetDirectories(pf,"SwitchingBox.SensorStartup.*").Length>0;
+        } catch { return true; }
     }
     static bool PawnPresent() {
         using(var k=Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\PawnIO")) return k!=null;
@@ -197,8 +219,8 @@ internal static class Setup {
             return RegisteredPawnFile(k.GetValue("ImagePath") as string,Environment.GetFolderPath(Environment.SpecialFolder.Windows),File.Exists);
         }
     }
-    static void LogSetup(string message) {
-        try { File.AppendAllText(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SwitchingBox-Setup-v24.log"),DateTimeOffset.Now.ToString("o")+" "+message+Environment.NewLine); }
+    static void LogSetup(string message) { if(isolatedQa)return;
+        try { File.AppendAllText(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SwitchingBox-Setup-v25.log"),DateTimeOffset.Now.ToString("o")+" "+message+Environment.NewLine); }
         catch(IOException) {} catch(UnauthorizedAccessException) {}
     }
     static bool WebViewPresent() {
@@ -227,18 +249,18 @@ internal static class Setup {
     }
     static int Run(string file,string args,bool shell,bool hidden) {
         var pi=new ProcessStartInfo(file,args) {UseShellExecute=shell,CreateNoWindow=hidden,WindowStyle=hidden?ProcessWindowStyle.Hidden:ProcessWindowStyle.Normal};
-        using(var p=Process.Start(pi)) { if(p==null) throw new IOException("구성 요소 설치를 시작하지 못했어요."); p.WaitForExit(); return p.ExitCode; }
+        using(var p=Process.Start(pi)) { if(p==null) throw new IOException(Ui("구성 요소 설치를 시작하지 못했어요.", "Could not start component installation.")); p.WaitForExit(); return p.ExitCode; }
     }
     static void EnsureWebView(string stage,Action<string> progress) {
         if(!WebViewPresent()) {
             var web=Path.Combine(stage,"MicrosoftEdgeWebview2Setup.exe");
-            progress("Microsoft WebView2를 준비하는 중이에요…");
+            progress(Ui("Microsoft WebView2를 준비하는 중이에요…", "Preparing Microsoft WebView2…"));
             try {
                 using(var client=new System.Net.WebClient()) client.DownloadFile("https://go.microsoft.com/fwlink/p/?LinkId=2124703",web);
                 using(var locked=new FileStream(web,FileMode.Open,FileAccess.Read,FileShare.Read)) {
-                    if(!TrustedPublisher(web,"Microsoft Corporation")) throw new IOException("Microsoft WebView2 설치 파일의 서명을 확인하지 못했어요.");
+                    if(!TrustedPublisher(web,"Microsoft Corporation")) throw new IOException(Ui("Microsoft WebView2 설치 파일의 서명을 확인하지 못했어요.", "Could not verify the Microsoft WebView2 installer signature."));
                     var code=Run(web,"/silent /install",false,true);
-                    if(code!=0||!WebViewPresent()) throw new IOException("WebView2 설치를 확인하지 못했어요. 회사 PC라면 IT 담당자에게 문의해 주세요.");
+                    if(code!=0||!WebViewPresent()) throw new IOException(Ui("WebView2 설치를 확인하지 못했어요. 회사 PC라면 IT 담당자에게 문의해 주세요.", "Could not verify WebView2 installation. On a managed PC, contact IT."));
                 }
             } finally { if(File.Exists(web)) File.Delete(web); }
         }
@@ -247,15 +269,15 @@ internal static class Setup {
         string pawn=Path.Combine(stage,@"SensorSetup\PawnIO_setup.exe");
         using(var locked=new FileStream(pawn,FileMode.Open,FileAccess.Read,FileShare.Read)) {
             if(Sha(pawn)!="1F519A22E47187F70A1379A48CA604981C4FCF694F4E65B734AAA74A9FBA3032" || !TrustedPublisher(pawn,"namazso.eu"))
-                throw new IOException("공식 PawnIO 설치 파일을 확인하지 못했어요.");
-            RefreshPawn(PawnPresent,PawnFileReady,(mode)=>RunPawn(pawn,mode),progress,()=>RemoveIdentifiedPawnPackage(progress));
+                throw new IOException(Ui("공식 PawnIO 설치 파일을 확인하지 못했어요.", "Could not verify the official PawnIO installer."));
+            EnsurePawn(PawnPresent,PawnFileReady,(mode)=>RunPawn(pawn,mode),progress);
         }
     }
     static int RunPawn(string pawn,string mode) {
         using(var p=Process.Start(new ProcessStartInfo(pawn,mode+" -silent") {
             UseShellExecute=false,CreateNoWindow=true,WindowStyle=ProcessWindowStyle.Hidden
         })){
-            if(p==null)throw new IOException("공식 PawnIO 설치 도구를 시작하지 못했어요.");
+            if(p==null)throw new IOException(Ui("공식 PawnIO 설치 도구를 시작하지 못했어요.", "Could not start the official PawnIO installer."));
             p.WaitForExit();
             LogSetup("PawnIO "+mode+" exit="+p.ExitCode);
             return p.ExitCode;
@@ -290,7 +312,7 @@ internal static class Setup {
         Check(matches);
         if(!PawnInfIdentity(File.ReadAllText(matches))||!Same(Sha(matches),hash))return 1168;
         string pkg=Path.GetFileName(matches);
-        progress("Windows에서 확인된 PawnIO 패키지만 정리하는 중이에요…");
+        progress(Ui("Windows에서 확인된 PawnIO 패키지만 정리하는 중이에요…", "Cleaning only PawnIO packages identified by Windows…"));
         using(var p=Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"pnputil.exe"),"/delete-driver "+pkg+" /uninstall"){
             UseShellExecute=false,CreateNoWindow=true,WindowStyle=ProcessWindowStyle.Hidden
         })){
@@ -300,28 +322,36 @@ internal static class Setup {
             return p.ExitCode;
         }
     }
+    static void EnsurePawn(Func<bool> registered,Func<bool> ready,Func<string,int> official,Action<string> progress) {
+        if(registered()) {
+            if(!ready()) throw new IOException(Ui("기존 PawnIO 상태를 확인할 수 없어 변경하지 않았어요.","Existing PawnIO could not be verified; it was left unchanged."));
+            progress(Ui("기존 PawnIO를 그대로 사용해요.","Reusing existing PawnIO.")); return;
+        }
+        int installed=official("-install");
+        if(installed!=0||!registered()||!ready())throw new IOException(Ui("PawnIO 설치를 확인하지 못했어요.","Could not verify PawnIO installation.")+" "+installed);
+    }
     static void RefreshPawn(Func<bool> registered,Func<bool> validFile,Func<string,int> official,Action<string> progress,Func<int> repair=null) {
         if(registered()) {
-            progress("공식 도구로 기존 PawnIO를 제거하는 중이에요…");
+            progress(Ui("공식 도구로 기존 PawnIO를 제거하는 중이에요…", "Removing existing PawnIO using the official tool…"));
             int removed=official("-uninstall");
             if(removed==3010||removed==1641)
-                throw new IOException("기존 PawnIO 제거를 마치려면 Windows를 재시작하고 스위칭 박스 설치를 다시 열어 주세요.");
+                throw new IOException(Ui("기존 PawnIO 제거를 마치려면 Windows를 재시작하고 스위칭 박스 설치를 다시 열어 주세요.", "Restart Windows to complete PawnIO removal, then reopen Switching Box Setup."));
             if(removed!=0 && removed!=1060)
-                throw new IOException("공식 PawnIO 제거가 완료되지 않았어요. 오류 코드: "+removed+".");
+                throw new IOException(Ui("공식 PawnIO 제거가 완료되지 않았어요. 오류 코드: ", "Official PawnIO removal did not complete. Error code: ")+removed+".");
             if(registered() && validFile()){
                 int result=repair==null?1168:repair();
                 if(result==3010||result==1641)
-                    throw new IOException("Windows 드라이버 정리를 완료하려면 재시작이 필요해요.");
+                    throw new IOException(Ui("Windows 드라이버 정리를 완료하려면 재시작이 필요해요.", "Restart Windows to complete driver cleanup."));
                 if(result!=0||validFile())
-                    throw new IOException("공식 제거기는 성공을 보고했지만 PawnIO 패키지가 남았어요. Windows 정리 상태: "+result+". 파일은 직접 지우지 마세요.");
+                    throw new IOException(Ui("공식 제거기는 성공을 보고했지만 PawnIO 패키지가 남았어요. Windows 정리 상태: ", "The official uninstaller reported success, but a PawnIO package remains. Windows cleanup status: ")+result+Ui(". 파일은 직접 지우지 마세요.", ". Do not delete driver files manually."));
             }
         }
-        progress("공식 PawnIO를 다시 설치하는 중이에요…");
+        progress(Ui("공식 PawnIO를 다시 설치하는 중이에요…", "Reinstalling official PawnIO…"));
         int installed=official("-install");
         if(installed==3010||installed==1641)
-            throw new IOException("PawnIO 설치에 Windows 재시작이 필요해요. 작업을 저장하고 다시 시작해 주세요.");
+            throw new IOException(Ui("PawnIO 설치에 Windows 재시작이 필요해요. 작업을 저장하고 다시 시작해 주세요.", "PawnIO requires a Windows restart. Save your work and restart."));
         if(installed!=0 || !registered() || !validFile())
-            throw new IOException("PawnIO 설치를 확인하지 못했어요. 오류 코드: "+installed+".");
+            throw new IOException(Ui("PawnIO 설치를 확인하지 못했어요. 오류 코드: ", "Could not verify PawnIO installation. Error code: ")+installed+".");
     }
     static bool FreshSensors(string dir,bool current=false) {
         if(!File.Exists(Path.Combine(dir,"TaskAcl-v2.ok"))) return false;
@@ -337,9 +367,12 @@ internal static class Setup {
     static void ConnectSensors(string stage,Action<string> progress) {
         string sid=WindowsIdentity.GetCurrent().User.Value;
         var programFiles=Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
-        var sensor=Path.Combine(programFiles,"SwitchingBox.FullPilotSensor.v18-"+sid);
+        var sensor=Path.Combine(programFiles,"SwitchingBox.FullPilotSensor.v25-"+sid);
+        var legacy=Path.Combine(programFiles,"SwitchingBox.FullPilotSensor.v18-"+sid);
+        if(FreshSensors(legacy,true)) return;
+        if(LegacySensorPresent()) throw new IOException(Ui("이전 센서 구성은 유지했어요. 기존 앱의 센서 상태를 확인해 주세요.","A previous sensor helper was left unchanged. Check sensor status in the earlier app."));
         if(FreshSensors(sensor,true)) return;
-        progress("CPU 온도와 클럭 센서를 연결하는 중이에요…");
+        progress(Ui("CPU 온도와 클럭 센서를 연결하는 중이에요…", "Connecting CPU temperature and clock sensors…"));
         string folder=Path.Combine(stage,"SensorSetup");
         string script=Path.Combine(folder,"Set-SensorStartup.ps1");
         var locks=new System.Collections.Generic.List<FileStream>();
@@ -349,25 +382,25 @@ internal static class Setup {
             using(var p=Process.Start(new ProcessStartInfo(ps,"-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File \""+script+"\" -Mode Enable -ExpectedSid "+sid) {
                 UseShellExecute=false,CreateNoWindow=true,WindowStyle=ProcessWindowStyle.Hidden
             })) {
-                if(p==null) throw new IOException("센서 연결을 시작하지 못했어요.");
+                if(p==null) throw new IOException(Ui("센서 연결을 시작하지 못했어요.", "Could not start sensor connection."));
                 p.WaitForExit();
                 LogSetup("Sensor helper exit="+p.ExitCode);
                 if(p.ExitCode!=0 || !File.Exists(Path.Combine(sensor,"TaskAcl-v2.ok")))
-                    throw new IOException("센서 연결에 실패했어요. 연결 코드: "+p.ExitCode+". Windows 권한이나 회사 정책을 확인해 주세요.");
+                    throw new IOException(Ui("센서 연결에 실패했어요. 연결 코드: ", "Sensor connection failed. Code: ")+p.ExitCode+Ui(". Windows 권한이나 회사 정책을 확인해 주세요.", ". Check Windows permissions or company policy."));
             }
             for(int i=0;i<40;i++){
                 if(FreshSensors(sensor,true))return;
                 Thread.Sleep(250);
             }
             LogSetup("Sensor helper started, but no current temperature or clock sample.");
-            throw new IOException("PawnIO 파일은 확인했지만 새 온도나 클럭 표본이 오지 않았어요. 설치 완료로 처리하지 않았어요.");
+            throw new IOException(Ui("PawnIO 파일은 확인했지만 새 온도나 클럭 표본이 오지 않았어요. 설치 완료로 처리하지 않았어요.", "PawnIO files were found, but no fresh temperature or clock readings arrived. Sensor setup is not marked complete."));
 
         } finally { foreach(var f in locks)f.Dispose(); }
     }
     static void Install(string root,string menu,bool register,Action<string> progress=null,string desktop=null,Action<string> sensorNotice=null) {
         using(var one=new Mutex(false,@"Local\SwitchingBox.FullPilot.Installer.v2")) {
             bool held; try {held=one.WaitOne(0);} catch(AbandonedMutexException){held=true;}
-            if(!held) throw new IOException("다른 설치 작업이 진행 중이에요.");
+            if(!held) throw new IOException(Ui("다른 설치 작업이 진행 중이에요.", "Another installation is already running."));
             try {InstallCore(root,menu,register,progress,desktop,sensorNotice);} finally {one.ReleaseMutex();}
         }
     }
@@ -400,21 +433,21 @@ internal static class Setup {
     }
     static void InstallCore(string root,string menu,bool register,Action<string> progress,string desktop,Action<string> sensorNotice) {
         if(!IsX64())
-            throw new IOException("이 앱은 64비트(x64) Windows용이에요.");
+            throw new IOException(Ui("이 앱은 64비트(x64) Windows용이에요.", "This app requires 64-bit (x64) Windows."));
         Check(root); Check(menu); if(desktop!=null) Check(desktop);
         string launch=Path.Combine(root,Launcher), maint=Path.Combine(root,Maint);
         bool reuseRoot=Directory.Exists(root);
         if(reuseRoot) {
             foreach(var entry in Directory.EnumerateFileSystemEntries(root)) {
                 if(!Same(Path.GetFileName(entry),"Profile") || !Directory.Exists(entry))
-                    throw new IOException("기존 앱 파일이 남아 있어 덮어쓰지 않았어요. 실행 중인 앱을 닫고 제거 상태를 확인해 주세요.");
+                    throw new IOException(Ui("기존 앱 파일이 남아 있어 덮어쓰지 않았어요. 실행 중인 앱을 닫고 제거 상태를 확인해 주세요.", "Existing app files remain; nothing was overwritten. Close running apps and check the uninstall status."));
                 Check(entry);
             }
         }
         if(File.Exists(root)||File.Exists(Link(menu,false))||File.Exists(Link(menu,true)))
-            throw new IOException("이 버전이 이미 설치돼 있어요. 시작 메뉴에서 제거한 뒤 다시 설치해 주세요.");
+            throw new IOException(Ui("이 버전이 이미 설치돼 있어요. 시작 메뉴에서 제거한 뒤 다시 설치해 주세요.", "This version is already installed. Uninstall it from the Start menu, then reinstall."));
         if (register) using(var existing=Registry.CurrentUser.OpenSubKey(UninstallKey))
-            if(existing!=null) throw new IOException("이전 설치 기록이 남아 있어요. Windows 설정의 설치된 앱에서 스위칭 박스를 확인해 주세요.");
+            if(existing!=null) throw new IOException(Ui("이전 설치 기록이 남아 있어요. Windows 설정의 설치된 앱에서 스위칭 박스를 확인해 주세요.", "An earlier installation record remains. Check Switching Box in Windows Installed apps."));
         string stage=root+".stage-"+Guid.NewGuid().ToString("N");
         bool committed=false, keyCreated=false; var made=new System.Collections.Generic.List<string>(); var dirs=new System.Collections.Generic.List<string>();
         try {
@@ -436,12 +469,8 @@ internal static class Setup {
                 int code=ComponentRequest("install",update,LaunchComponentWorker);
                 if(code!=0)warn(ComponentIssue(code,true));
             }
-            if(register) {
-                var local=Path.GetDirectoryName(root);
-                foreach(string id in new[]{"SwitchingBox.FullPilot.v3","SwitchingBox.FullPilot.v5","SwitchingBox.FullPilot.v6","SwitchingBox.FullPilot.v7"})
-                    ClearEmptyLegacy(local,id,menu,desktop,true);
-            }
-            if(!File.Exists(Path.Combine(stage,Launcher))) throw new IOException("스위칭 박스 실행 파일이 없어요.");
+            // v25 must not clean earlier installations or shortcuts.
+            if(!File.Exists(Path.Combine(stage,Launcher))) throw new IOException(Ui("스위칭 박스 실행 파일이 없어요.","Switching Box launcher is missing."));
             var maintCopy=Path.Combine(stage,Maint); File.Copy(Self,maintCopy,false); made.Add(maintCopy);
             var receipt=Path.Combine(stage,Marker); made.Add(receipt); File.WriteAllText(receipt,Marker);
             if(!reuseRoot) { RetrySharing(()=>Directory.Move(stage,root)); committed=true; }
@@ -451,7 +480,7 @@ internal static class Setup {
                 try {
                     foreach(var dir in dirs.OrderBy(x=>x.Length)) {
                         var dst=ResolveEntry(root,dir.Substring(stage.Length+1)); Check(dst);
-                        if(Directory.Exists(dst)||File.Exists(dst)) throw new IOException("새 설치 파일의 경로가 기존 파일과 겹쳐요.");
+                        if(Directory.Exists(dst)||File.Exists(dst)) throw new IOException(Ui("새 설치 파일의 경로가 기존 파일과 겹쳐요.", "The new installation path conflicts with existing files."));
                         Directory.CreateDirectory(dst); createdDirs.Add(dst);
                     }
                     foreach(var src in made) {
@@ -475,14 +504,14 @@ internal static class Setup {
             MakeLink(Link(menu,true),maint,"--remove",Path.Combine(root,"Owl.ico"));
             AddDesktop(desktop,launch,Path.Combine(root,"Owl.ico"));
             if(register) using(var k=Registry.CurrentUser.CreateSubKey(UninstallKey)) {
-                keyCreated=true; k.SetValue("DisplayName",App); k.SetValue("DisplayVersion","2026.12.23.25");
+                keyCreated=true; k.SetValue("DisplayName",App); k.SetValue("DisplayVersion","2026.12.24.25");
                 k.SetValue("DisplayIcon",launch); k.SetValue("InstallLocation",root);
                 k.SetValue("UninstallString","\""+maint+"\" --remove"); k.SetValue("NoModify",1);k.SetValue("NoRepair",1);
             }
         } catch {
             if(committed) {
                 DropLink(Link(menu,false),launch,""); DropLink(Link(menu,true),maint,"--remove");
-                if(progress!=null) progress("스위칭 박스 파일과 바로가기를 정리하는 중이에요…");
+                if(progress!=null) progress(Ui("스위칭 박스 파일과 바로가기를 정리하는 중이에요…", "Managing Switching Box files and shortcuts…"));
                 DropDesktop(desktop,launch);
                 if(keyCreated) Registry.CurrentUser.DeleteSubKey(UninstallKey,false);
             }
@@ -500,7 +529,7 @@ internal static class Setup {
         }
     }
     static string[] DesktopLinks(string desktop) {
-        return Enumerable.Range(0,32).Select(i=>Path.Combine(desktop,i==0?"스위칭 박스.lnk":(i==1?App+".lnk":App+" ("+i+").lnk"))).ToArray();
+        return Enumerable.Range(0,32).Select(i=>Path.Combine(desktop,i==0?App+".lnk":App+" ("+(i+1)+").lnk")).ToArray();
     }
     static void AddDesktop(string desktop,string launcher,string icon) {
         if(desktop==null) return;
@@ -508,7 +537,7 @@ internal static class Setup {
             if(File.Exists(path)||Directory.Exists(path)) continue;
             MakeLink(path,launcher,"",icon); return;
         }
-        throw new IOException("바탕화면 바로가기 이름을 확보하지 못했어요.");
+        throw new IOException(Ui("바탕화면 바로가기 이름을 확보하지 못했어요.", "Could not reserve a desktop shortcut name."));
     }
     static void DropDesktop(string desktop,string launcher) {
         if(desktop==null) return;
@@ -517,7 +546,7 @@ internal static class Setup {
             DropLink(path,launcher,"");
         }
     }
-    const string RunningMessage="스위칭 박스가 켜져 있어요. 트레이의 부엉이 아이콘에서 완전히 종료한 뒤 다시 제거해 주세요. 아직 아무것도 지우지 않았어요.";
+    static string RunningMessage { get { return Ui("스위칭 박스가 켜져 있어요. 트레이의 부엉이 아이콘에서 완전히 종료한 뒤 다시 제거해 주세요. 아직 아무것도 지우지 않았어요.", "Switching Box is running. Exit completely from the owl icon in the system tray and try again. Nothing has been removed yet."); } }
     // The launcher ends right after start, so look at the libraries the running window keeps open.
     static bool AppInUse(string root) {
         foreach(var name in new[]{"Microsoft.Web.WebView2.Core.dll","Microsoft.Web.WebView2.WinForms.dll"}) {
@@ -529,7 +558,7 @@ internal static class Setup {
         return false;
     }
     // Installers that this one may clean up after. Their copy inside the app folder is not our own file, but it is ours to remove.
-    static readonly string[] EarlierSetups={"14C0CA64CFE4A16E05A179A26613FBDB17A128E6C2F14A49027B55B2260EE09A"};
+    static readonly string[] EarlierSetups=new string[0];
     static bool OwnMaintenance(string maint) { string h=Sha(maint); return Same(h,Sha(Self))||EarlierSetups.Contains(h,StringComparer.OrdinalIgnoreCase); }
     static void LeaveFolder(string root) {
         string now=Path.GetFullPath(Environment.CurrentDirectory).TrimEnd('\\'), at=Path.GetFullPath(root).TrimEnd('\\');
@@ -548,7 +577,7 @@ internal static class Setup {
         using(var one=new Mutex(false,@"Local\SwitchingBox.FullPilot.Installer.v2")) {
             bool held;
             try {held=one.WaitOne(0);} catch(AbandonedMutexException) {held=true;}
-            if(!held) throw new IOException("다른 제거 작업이 진행 중이에요.");
+            if(!held) throw new IOException(Ui("다른 제거 작업이 진행 중이에요.", "Another uninstall is already running."));
             try {
                 foreach(var p in Process.GetProcessesByName("OwlDashboard.Launcher")) using(p) {
                     try {if(Same(p.MainModule.FileName,launch)) throw new IOException(RunningMessage);}
@@ -566,25 +595,25 @@ internal static class Setup {
                 string startupLink=Path.Combine(startup,"Switching Box - Night Optimization v20.lnk");
                 Check(startupLink); Check(Link(menu,false)); Check(Link(menu,true));
                 Action<string> progress=removalProgress??(_=>{});
-                progress("스위칭 박스 제거 대상을 확인했어요…");
+                progress(Ui("스위칭 박스 제거 대상을 확인했어요…", "Verified the Switching Box uninstall targets…"));
                 string sensorWarning=null, pawnWarning=null, stageWarning=null;
                 if(register && (HasRegistration(root)||Owned(root)||files.Count>0)) {
                     int combined=ComponentRequest(pawnRequested?"remove-pawn":"remove",progress,LaunchComponentWorker);
                     if(combined>=11000 && combined<15000) {
-                        stageWarning="제거 작업용 임시 폴더가 남아 있어요. 정리가 끝났는지 확인하지 못했어요.";
+                        stageWarning=Ui("제거 작업용 임시 폴더가 남아 있어요. 정리가 끝났는지 확인하지 못했어요.", "An uninstall temporary folder remains. Cleanup could not be confirmed.");
                         combined-=10000;
                     }
                     if(combined>=1000 && combined<5000) {
                         int sensorCode=(combined-1000)/100, pawnCode=combined%100;
-                        if(sensorCode!=0)sensorWarning="스위칭 박스 본체는 제거됐어요. "+SensorRemovalMessage(sensorCode);
+                        if(sensorCode!=0)sensorWarning=Ui("스위칭 박스 본체는 제거됐어요. ", "Switching Box itself was removed. ")+SensorRemovalMessage(sensorCode);
                         if(pawnRequested)pawnWarning=PawnRemovalNotice(pawnCode);
                     } else if(combined!=0) {
-                        sensorWarning="스위칭 박스 본체는 제거됐어요. "+ComponentIssue(combined,false);
+                        sensorWarning=Ui("스위칭 박스 본체는 제거됐어요. ", "Switching Box itself was removed. ")+ComponentIssue(combined,false);
                     }
                 } else if(pawnRequested && pawnTest!=null) {
                     try { pawnTest(); } catch(Exception problem){LogSetup("PawnIO isolated removal: "+problem.Message);}
                 }
-                progress("스위칭 박스 파일과 바로가기를 정리하는 중이에요…");
+                progress(Ui("스위칭 박스 파일과 바로가기를 정리하는 중이에요…", "Managing Switching Box files and shortcuts…"));
                 DropDesktop(desktop,launch);
                 DropLink(startupLink,launch,"--startup"); DropLink(Link(menu,false),launch,""); DropLink(Link(menu,true),maint,"--remove");
                 foreach(var p in files) RetrySharing(()=>File.Delete(p));
@@ -594,11 +623,11 @@ internal static class Setup {
                 foreach(var p in dirs.OrderByDescending(x=>x.Length)) emptied&=EmptyOrKeep(p);
                 emptied&=EmptyOrKeep(root);
                 if(register && HasRegistration(root)) Registry.CurrentUser.DeleteSubKey(UninstallKey,false);
-                progress("제거 결과를 확인하는 중이에요…");
-                string folderWarning=emptied?null:"앱은 제거됐어요. 빈 앱 폴더만 다른 프로그램이 쓰고 있어 남겨 뒀어요. 다시 설치하는 데는 문제가 없어요.";
+                progress(Ui("제거 결과를 확인하는 중이에요…", "Checking uninstall results…"));
+                string folderWarning=emptied?null:Ui("앱은 제거됐어요. 빈 앱 폴더만 다른 프로그램이 쓰고 있어 남겨 뒀어요. 다시 설치하는 데는 문제가 없어요.", "The app was removed. An empty folder is still in use, so it was left in place. Reinstallation should not be affected.");
                 if(register && (pawnWarning!=null || sensorWarning!=null || stageWarning!=null || folderWarning!=null)) MessageBox.Show(
                     String.Join("\r\n\r\n",new[]{sensorWarning,pawnWarning,stageWarning,folderWarning}.Where(m=>m!=null)),App,MessageBoxButtons.OK,MessageBoxIcon.Information);
-                else if(register) MessageBox.Show("제거가 완료됐어요.",App,MessageBoxButtons.OK,MessageBoxIcon.Information);
+                else if(register) MessageBox.Show(Ui("제거가 완료됐어요.", "Uninstall complete."),Ui(App,"Switching Box"),MessageBoxButtons.OK,MessageBoxIcon.Information);
             } finally { one.ReleaseMutex(); }
         }
     }
@@ -676,17 +705,17 @@ exit (Finish $gone $config $control { Start-Sleep -Milliseconds 250 })";
         }
     }
     static void RemovePawnWithFallback(Func<int> official,Func<bool> remains,Func<int> cleanup,Func<bool> filesGone,Func<int> finishService) {
-        const string warning="PawnIO 서비스는 남아 있어요.";
+        string warning=Ui("PawnIO 서비스는 남아 있어요.", "The PawnIO service remains.");
         int code=official();
-        if(code!=0 && code!=1060)throw new IOException(warning+" [공식 제거 "+code+"]");
+        if(code!=0 && code!=1060)throw new IOException(warning+Ui(" [공식 제거 ", " [Official removal ")+code+"]");
         if(!filesGone()) {
             int result=cleanup();
-            if(result!=0 || !filesGone())throw new IOException("PawnIO 패키지 제거를 확인하지 못했어요. [패키지 확인 "+result+"]");
+            if(result!=0 || !filesGone())throw new IOException(Ui("PawnIO 패키지 제거를 확인하지 못했어요. [패키지 확인 ", "Could not verify PawnIO package removal. [Package check ")+result+"]");
         }
         if(!remains())return;
         int service=finishService();
-        if(service==1072)throw new IOException("PawnIO 드라이버는 재부팅 후에 완전히 제거됩니다. [서비스 확인 1072]");
-        if(service!=1060)throw new IOException("PawnIO 드라이버 파일과 패키지는 제거됐지만 Windows 서비스 상태를 확인하지 못했어요. [서비스 확인 "+service+"]");
+        if(service==1072)throw new IOException(Ui("PawnIO 드라이버는 재부팅 후에 완전히 제거됩니다. [서비스 확인 1072]", "PawnIO will be fully removed after restarting Windows. [Service check 1072]"));
+        if(service!=1060)throw new IOException(Ui("PawnIO 드라이버 파일과 패키지는 제거됐지만 Windows 서비스 상태를 확인하지 못했어요. [서비스 확인 ", "PawnIO files and packages were removed, but Windows service state could not be verified. [Service check ")+service+"]");
     }
 
     // Only the opt-in uninstaller uses this read-only, elevated check.
@@ -737,13 +766,13 @@ try {
         } catch(Exception e) { LogSetup("PawnIO evidence access: "+e.Message); return 12; }
     }
     static string PawnRemovalNotice(int status) {
-        const string appRemoved="스위칭 박스는 제거됐어요. ";
+        string appRemoved=Ui("스위칭 박스는 제거됐어요. ","Switching Box was removed. ");
         switch(status) {
             case 0: return null;
-            case 10: return appRemoved+"PawnIO 드라이버 파일 또는 패키지가 남아 있어요.";
-            case 11: return appRemoved+"PawnIO 드라이버는 재부팅 후에 완전히 제거됩니다.";
-            case 13: return appRemoved+"PawnIO의 Windows 서비스 등록이 남아 있어요.";
-            default: return appRemoved+"PawnIO 상태는 확인하지 못했어요.";
+            case 10: return appRemoved+Ui("PawnIO 드라이버 파일 또는 패키지가 남아 있어요.", "PawnIO driver files or packages remain.");
+            case 11: return appRemoved+Ui("PawnIO 드라이버는 재부팅 후에 완전히 제거됩니다.", "PawnIO will be fully removed after restarting Windows.");
+            case 13: return appRemoved+Ui("PawnIO의 Windows 서비스 등록이 남아 있어요.", "The PawnIO Windows service registration remains.");
+            default: return appRemoved+Ui("PawnIO 상태는 확인하지 못했어요.", "PawnIO status could not be verified.");
         }
     }
     static int AssessPawnRemoval(Func<int> probe,Func<int> packageCleanup,Func<int> finishService) {
@@ -768,7 +797,7 @@ try {
             using(var frozen=new FileStream(candidate,FileMode.Open,FileAccess.Read,FileShare.Read)) {
                 if(Sha(candidate)!="1F519A22E47187F70A1379A48CA604981C4FCF694F4E65B734AAA74A9FBA3032" ||
                     !TrustedPublisher(candidate,"namazso.eu"))
-                    throw new IOException("공식 PawnIO 제거 도구의 서명을 확인하지 못했어요.");
+                    throw new IOException(Ui("공식 PawnIO 제거 도구의 서명을 확인하지 못했어요.", "Could not verify the official PawnIO uninstaller signature."));
                 int official;
                 try { official=RunPawn(candidate,"-uninstall"); }
                 catch(Exception e) { LogSetup("Official PawnIO removal not run: "+e.Message); return 12; }
@@ -780,24 +809,24 @@ try {
     }
     static string SensorRemovalMessage(int code) {
         switch(code) {
-            case 21: return "센서 예약 작업을 확인하지 못했어요.";
-            case 22: return "우리 앱의 센서 예약인지 확인하지 못해 건드리지 않았어요.";
-            case 23: return "센서 예약 작업을 없앴는지 확인하지 못했어요.";
-            case 24: return "센서 프로그램이 종료됐는지 확인하지 못했어요.";
-            case 25: return "센서 파일을 정리하지 못했어요. 사용 중인 파일이나 알 수 없는 파일이 남았을 수 있어요.";
-            case 26: return "센서 폴더 또는 예약 작업이 남아 있어요.";
-            case 27: return "관리자 권한이 없어 센서 정리를 마치지 못했어요.";
-            case 28: return "설치한 계정과 승인한 계정이 달라 센서 정리를 마치지 못했어요.";
-            default: return "센서 정리를 완료했는지 확인하지 못했어요.";
+            case 21: return Ui("센서 예약 작업을 확인하지 못했어요.", "Could not verify the sensor scheduled task.");
+            case 22: return Ui("우리 앱의 센서 예약인지 확인하지 못해 건드리지 않았어요.", "The sensor task's ownership could not be confirmed, so it was left unchanged.");
+            case 23: return Ui("센서 예약 작업을 없앴는지 확인하지 못했어요.", "Could not verify sensor scheduled task removal.");
+            case 24: return Ui("센서 프로그램이 종료됐는지 확인하지 못했어요.", "Could not verify that the sensor process exited.");
+            case 25: return Ui("센서 파일을 정리하지 못했어요. 사용 중인 파일이나 알 수 없는 파일이 남았을 수 있어요.", "Could not clean sensor files. In-use or unknown files may remain.");
+            case 26: return Ui("센서 폴더 또는 예약 작업이 남아 있어요.", "A sensor folder or scheduled task remains.");
+            case 27: return Ui("관리자 권한이 없어 센서 정리를 마치지 못했어요.", "Sensor cleanup requires administrator permission and was not completed.");
+            case 28: return Ui("설치한 계정과 승인한 계정이 달라 센서 정리를 마치지 못했어요.", "The installation account differs from the approving account, so sensor cleanup did not complete.");
+            default: return Ui("센서 정리를 완료했는지 확인하지 못했어요.", "Could not verify that sensor cleanup completed.");
         }
     }
     static string SensorStage(int code) {
         switch(code) {
-            case 1:return "센서 예약 작업을 확인하는 중이에요…";
-            case 2:return "스위칭 박스 센서 예약을 중지하고 삭제하는 중이에요…";
-            case 3:return "센서 프로그램이 종료됐는지 확인하는 중이에요…";
-            case 4:return "센서 파일과 폴더를 정리하는 중이에요…";
-            case 5:return "센서 예약과 폴더가 없어졌는지 확인하는 중이에요…";
+            case 1:return Ui("센서 예약 작업을 확인하는 중이에요…", "Checking sensor scheduled task…");
+            case 2:return Ui("스위칭 박스 센서 예약을 중지하고 삭제하는 중이에요…", "Stopping and removing the Switching Box sensor scheduled task…");
+            case 3:return Ui("센서 프로그램이 종료됐는지 확인하는 중이에요…", "Checking that the sensor process exited…");
+            case 4:return Ui("센서 파일과 폴더를 정리하는 중이에요…", "Cleaning sensor files and folders…");
+            case 5:return Ui("센서 예약과 폴더가 없어졌는지 확인하는 중이에요…", "Checking sensor task and folder removal…");
             default:return null;
         }
     }
@@ -812,7 +841,7 @@ try {
         using(var archive=Payload()) libs=archive.Entries
             .Where(e=>e.FullName.Replace('\\','/').StartsWith("SensorSetup/ThermalLib/",StringComparison.OrdinalIgnoreCase)&&e.Name.EndsWith(".dll",StringComparison.OrdinalIgnoreCase))
             .Select(e=>e.Name).ToArray();
-        if(libs.Length==0)throw new IOException("센서 구성 목록을 읽지 못했어요.");
+        if(libs.Length==0)throw new IOException(Ui("센서 구성 목록을 읽지 못했어요.", "Could not read the sensor component manifest."));
         command="$expectedSid='"+sid+"';$progressPipe='"+key+"';$allowedLibraries=@("+
             String.Join(",",libs.Select(n=>"'"+n.Replace("'","''")+"'"))+");\r\n"+command;
         var queue=new System.Collections.Concurrent.ConcurrentQueue<int>();
@@ -828,7 +857,7 @@ try {
                     }
                 } catch(IOException){} catch(ObjectDisposedException){}
             });
-            progress("센서 정리: Windows 관리자 승인 대기 중이에요…");
+            progress(Ui("센서 정리: Windows 관리자 승인 대기 중이에요…", "Sensor cleanup: waiting for Windows administrator approval…"));
             var ps=Path.Combine(Environment.SystemDirectory,@"WindowsPowerShell\v1.0\powershell.exe");
             var args="-NoProfile -NonInteractive -EncodedCommand "+Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(command));
             try {
@@ -841,7 +870,7 @@ try {
                     if(p.ExitCode!=0)throw new SensorCleanupException(p.ExitCode);
                 }
             } catch(System.ComponentModel.Win32Exception e) {
-                if(e.NativeErrorCode==1223)throw new IOException("Windows 관리자 승인이 취소되어 센서 구성은 남아 있어요.",e);
+                if(e.NativeErrorCode==1223)throw new IOException(Ui("Windows 관리자 승인이 취소되어 센서 구성은 남아 있어요.", "Administrator approval was canceled. Sensor components remain."),e);
                 throw;
             }
         }
@@ -860,12 +889,12 @@ try {
         catch(Exception e){LogSetup("Component worker: "+e.Message);return 91;}
     }
     static string ComponentIssue(int code,bool install) {
-        if(code==90)return install?"Windows 관리자 승인을 취소했어요. 센서를 연결하지 않았어요.":"Windows 관리자 승인을 취소해 센서 구성과 선택한 드라이버는 정리하지 않았어요.";
-        if(code==92)return "설치한 계정과 관리자 승인을 한 계정이 달라 센서 구성을 변경하지 않았어요.";
-        if(code==93)return "공식 PawnIO 설치를 확인하지 못해 센서 연결을 보류했어요. 재시작이 필요한 경우 Windows를 다시 시작한 뒤 시도해 주세요.";
-        if(code==95)return "작업용 임시 폴더가 남아 있어요. 작업 기록을 확인해 주세요.";
-        if(code==94)return "센서 예약 또는 새 온도·클럭 표본을 확인하지 못했어요.";
-        return "관리자 작업을 완료하지 못했어요. 작업 기록을 확인해 주세요.";
+        if(code==90)return install?Ui("Windows 관리자 승인을 취소했어요. 센서를 연결하지 않았어요.", "Administrator approval was canceled. Sensors were not connected."):Ui("Windows 관리자 승인을 취소해 센서 구성과 선택한 드라이버는 정리하지 않았어요.", "Administrator approval was canceled. Sensor components and selected driver were not removed.");
+        if(code==92)return Ui("설치한 계정과 관리자 승인을 한 계정이 달라 센서 구성을 변경하지 않았어요.", "The installation and administrator approval accounts differ. Sensor components were left unchanged.");
+        if(code==93)return Ui("공식 PawnIO 설치를 확인하지 못해 센서 연결을 보류했어요. 재시작이 필요한 경우 Windows를 다시 시작한 뒤 시도해 주세요.", "Official PawnIO installation could not be verified. Sensor connection is paused. Restart Windows first if required.");
+        if(code==95)return Ui("작업용 임시 폴더가 남아 있어요. 작업 기록을 확인해 주세요.", "A temporary work folder remains. Check the operation log.");
+        if(code==94)return Ui("센서 예약 또는 새 온도·클럭 표본을 확인하지 못했어요.", "Could not verify the sensor task or fresh temperature/clock readings.");
+        return Ui("관리자 작업을 완료하지 못했어요. 작업 기록을 확인해 주세요.", "The administrator operation did not complete. Check the operation log.");
     }
     static int LaunchComponentWorker(string mode,Action<string> progress) {
         string sid;
@@ -883,7 +912,7 @@ try {
                     using(var r=new StreamReader(pipe)) {string m;while((m=r.ReadLine())!=null)if(m.Length<480)lines.Enqueue(m);}
                 } catch(IOException){} catch(ObjectDisposedException){}
             });
-            progress("Windows 관리자 승인 대기 중이에요…");
+            progress(Ui("Windows 관리자 승인 대기 중이에요…", "Waiting for Windows administrator approval…"));
             var ps=new ProcessStartInfo(Self,args){UseShellExecute=true,Verb="runas",WindowStyle=ProcessWindowStyle.Hidden,WorkingDirectory=Environment.SystemDirectory};
             using(var p=Process.Start(ps)) {
                 if(p==null)return 91;
@@ -916,7 +945,7 @@ try {
                 int code=0; bool stageClean;
                 try {
                     PrepareTrustedSensorPayload(stage);
-                    try {progress("공식 PawnIO 드라이버를 준비하는 중이에요…");InstallPawn(stage,progress);}
+                    try {progress(Ui("공식 PawnIO 드라이버를 준비하는 중이에요…", "Preparing the official PawnIO driver…"));InstallPawn(stage,progress);}
                     catch(Exception e){LogSetup("PawnIO preparation: "+e.Message);code=93;}
                     if(code==0)try {ConnectSensors(stage,progress);}
                     catch(Exception e){LogSetup("Sensor startup: "+e.Message);code=94;}
@@ -927,12 +956,13 @@ try {
             try {RemoveSensorIfPresent(progress);}
             catch(SensorCleanupException e){sensorCode=e.Code;LogSetup("Sensor cleanup: "+e.Message);}
             catch(Exception e){sensorCode=29;LogSetup("Sensor cleanup: "+e.Message);}
-            if(mode=="remove-pawn") {
-                progress("선택한 PawnIO 드라이버를 정리하는 중이에요…");
+            if(mode=="remove-pawn" && (LegacySensorPresent()||LegacyAppPresent())) { pawnCode=12; }
+            else if(mode=="remove-pawn") {
+                progress(Ui("선택한 PawnIO 드라이버를 정리하는 중이에요…", "Cleaning the selected PawnIO driver…"));
                 string stage=null;
                 try {stage=CreateProtectedComponentStage();pawnCode=RemovePawnInWorker(stage);}
                 catch(Exception e){pawnCode=12;LogSetup("PawnIO optional removal: "+e.Message);}
-                finally{if(stage!=null){progress("제거 작업용 임시 폴더를 확인하는 중이에요…");clean=ClearComponentStage(stage);}}
+                finally{if(stage!=null){progress(Ui("제거 작업용 임시 폴더를 확인하는 중이에요…", "Checking temporary uninstall folder…"));clean=ClearComponentStage(stage);}}
             }
             result=RemovalResult(sensorCode,pawnCode,clean);return result;
         } catch(Exception e){LogSetup("Component stage: "+e.Message);return result;}
@@ -945,7 +975,7 @@ try {
     static string CreateProtectedComponentStage() {
         string parent=Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
         Check(parent);
-        string dir=Path.Combine(parent,"SwitchingBox.ComponentStage-"+Guid.NewGuid().ToString("N"));
+        string dir=Path.Combine(parent,"SwitchingBox.ComponentStage.v25-"+Guid.NewGuid().ToString("N"));
         if(Directory.Exists(dir)||File.Exists(dir))throw new IOException("Protected stage collision.");
         var admins=new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid,null);
         var system=new SecurityIdentifier(WellKnownSidType.LocalSystemSid,null);
@@ -986,7 +1016,7 @@ try {
         try {
             dir=Path.GetFullPath(dir);
             if(!Same(Path.GetDirectoryName(dir),Path.GetFullPath(parent)) ||
-               !System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(dir),@"\ASwitchingBox\.ComponentStage-[a-f0-9]{32}\z"))return false;
+               !System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(dir),@"\ASwitchingBox\.ComponentStage\.v25-[a-f0-9]{32}\z"))return false;
             Check(dir);
             if(ConfirmedAbsent(dir))return true;
             var sensor=Path.Combine(dir,"SensorSetup");
@@ -1019,7 +1049,7 @@ try {
     // Stages left by an earlier run. Only our exact folder names and known files; anything else stays.
     static void ClearOldStages(string parent,TimeSpan age) {
         try {
-            foreach(var dir in Directory.GetDirectories(parent,"SwitchingBox.ComponentStage-*"))
+            foreach(var dir in Directory.GetDirectories(parent,"SwitchingBox.ComponentStage.v25-*"))
                 if(DateTime.UtcNow-Directory.GetCreationTimeUtc(dir)>age) LogSetup("Earlier stage cleared="+ClearComponentStageAt(dir,parent)+": "+dir);
         } catch(IOException e){LogSetup("Earlier stage: "+e.Message);} catch(UnauthorizedAccessException e){LogSetup("Earlier stage: "+e.Message);}
     }
@@ -1027,7 +1057,7 @@ try {
         return (clean?1000:11000)+sensor*100+pawn;
     }
     static void VerifyComponentStageCleanup(string qa) {
-        var dir=Path.Combine(qa,"SwitchingBox.ComponentStage-"+Guid.NewGuid().ToString("N"));
+        var dir=Path.Combine(qa,"SwitchingBox.ComponentStage.v25-"+Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         var tool=Path.Combine(dir,"PawnIO_setup.exe");
         File.WriteAllText(tool,"QA fixture");
@@ -1071,6 +1101,9 @@ try {
             if(result!=90||count!=1||!ComponentIssue(result,mode=="install").Contains("취소"))throw new Exception("redid denied elevation");
         }
         var sequence=new System.Collections.Generic.List<string>();
+        EnsurePawn(()=>true,()=>true,m=>{sequence.Add(m);return 0;},_=>{}); if(sequence.Count!=0)throw new Exception("existing driver changed");
+        bool refused=false; try{EnsurePawn(()=>true,()=>false,m=>{sequence.Add(m);return 0;},_=>{});}catch(IOException){refused=true;} if(!refused||sequence.Count!=0)throw new Exception("ambiguous driver changed");
+        bool present=false; EnsurePawn(()=>present,()=>present,m=>{sequence.Add(m);present=true;return 0;},_=>{}); if(String.Join(",",sequence)!="-install")throw new Exception("missing driver flow"); sequence.Clear();
         bool state=true;
         RefreshPawn(()=>state,()=>state,mode=>{sequence.Add(mode);state=mode=="-install";return 0;},_=>{});
         if(String.Join(",",sequence)!="-uninstall,-install")throw new Exception("driver refresh order");
@@ -1151,7 +1184,7 @@ try {
                 using(var installed=File.OpenRead(ResolveEntry(root,e.FullName))) if(!original.SequenceEqual(sha.ComputeHash(installed))) throw new Exception("mismatch "+e.FullName);
             }
         }
-        if(!MatchesLink(Path.Combine(desktop,"스위칭 박스.lnk"),Path.Combine(root,Launcher),"")) throw new Exception("missing desktop link");
+        if(!MatchesLink(Path.Combine(desktop,App+".lnk"),Path.Combine(root,Launcher),"")) throw new Exception("missing desktop link");
         int visits=0;
         RetrySharing(()=>{ if(++visits<3) throw new IOException("mock sharing",unchecked((int)0x80070020)); });
         if(visits!=3) throw new Exception("sharing recovery");
@@ -1168,9 +1201,9 @@ try {
         if(Directory.Exists(root)||File.Exists(Link(menu,false))||File.Exists(Link(menu,true))
             ||!MatchesLink(old,foreign,"--startup")||File.ReadAllText(report)!="keep") throw new Exception("preservation");
         if(Directory.EnumerateFileSystemEntries(desktop).Any()) throw new Exception("owned desktop link remained");
-        File.Delete(old); var legacy=Path.Combine(desktop,"스위칭 박스.lnk"); MakeLink(legacy,foreign,"",foreign);
+        File.Delete(old); var legacy=Path.Combine(desktop,App+".lnk"); MakeLink(legacy,foreign,"",foreign);
         Install(root,menu,false,null,desktop); MakeLink(old,Path.Combine(root,Launcher),"--startup",Path.Combine(root,"Owl.ico"));
-        if(!MatchesLink(Path.Combine(desktop,App+".lnk"),Path.Combine(root,Launcher),"")||!MatchesLink(legacy,foreign,"")) throw new Exception("desktop conflict");
+        if(!MatchesLink(Path.Combine(desktop,App+" (2).lnk"),Path.Combine(root,Launcher),"")||!MatchesLink(legacy,foreign,"")) throw new Exception("desktop conflict");
         Remove(root,menu,startup,false,desktop,true,()=>removals++); if(removals!=1)throw new Exception("explicit driver removal missing"); if(!MatchesLink(legacy,foreign,"")||Directory.EnumerateFileSystemEntries(desktop).Count()!=1) throw new Exception("foreign desktop changed"); File.Delete(legacy); Empty(desktop);
         if(File.Exists(old)||Directory.Exists(root)) throw new Exception("owned startup cleanup");
         Remove(root,menu,startup,false);

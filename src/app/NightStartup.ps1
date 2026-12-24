@@ -35,6 +35,7 @@ function Get-NightStartupState([string]$Folder,[string]$Launcher,[string]$Projec
  $found=@{};$legacy=@();$foreign=@()
  foreach($key in @('own','control','owl')){
   $known=@($previous[$key]|ForEach-Object {[IO.Path]::GetFullPath((Join-Path $ProjectRoot $_))})
+  if($key -eq 'own'){$known+=,[IO.Path]::GetFullPath((Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'SwitchingBox.NightOptimization.Installer.v24\OwlDashboard.Launcher.exe'))}
   $kind=Get-NightStartupKind $files[$key] $target $known $shell
   # A current target at a noncanonical, known older name is a duplicate we can migrate.
   if($key -ne 'own' -and $kind -eq 'own'){$kind='legacy'}
@@ -127,7 +128,7 @@ function Send-NightStartupOption([Nullable[bool]]$Enabled=$null){
  $launcher=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot 'OwlDashboard.Launcher.exe'))
  $projectRoot=Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
  $folder=[Environment]::GetFolderPath([Environment+SpecialFolder]::Startup)
- $backup=Join-Path $env:LOCALAPPDATA 'SwitchingBox.NightOptimization.v24\StartupBackups'
+ $backup=Join-Path $env:LOCALAPPDATA 'SwitchingBox.NightOptimization.v25\StartupBackups'
  try{
   $state=if($null -eq $Enabled){Get-NightStartupState $folder $launcher $projectRoot}else{Set-NightStartupState $folder $launcher $projectRoot $backup $Enabled}
   $message=if($state.foreign.Count -and !$state.enabled){'자동 시작 항목의 대상을 확인할 수 없어 기존 설정을 그대로 뒀어요.'}elseif($state.enabled){'다음 로그인부터 트레이에서 자동 최적화를 시작해요.'}else{'기본 꺼짐 · 체크하면 다음 로그인부터 트레이에서 시작해요.'}

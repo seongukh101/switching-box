@@ -3,3 +3,7 @@
 *.zip
 *.exe
 *.dll
+
+/RC-Build/
+/RC-Package/
+/Localization-QA/

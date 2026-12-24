@@ -3,7 +3,7 @@ function Get-SbReportData([datetimeoffset]$Now=[datetimeoffset]::Now){
  $cut=$Now.AddDays(-7).ToUnixTimeMilliseconds();$end=$Now.ToUnixTimeMilliseconds()
  $sets=[Collections.Generic.List[object]]::new();$partial=$false
  $legacy=Join-Path $env:LOCALAPPDATA 'SwitchingBox.Owl.Dev-LiveCPU-Async\Reports'
- foreach($root in @((Get-OwlReportRoot),(Join-Path $env:LOCALAPPDATA 'SwitchingBox.NightOptimization.v23\Reports'),(Join-Path $env:LOCALAPPDATA 'SwitchingBox.NightOptimization.v21\Reports'),(Join-Path $env:LOCALAPPDATA 'SwitchingBox.Owl.Dev-Report7d\Reports'),$legacy)){
+ foreach($root in @((Get-OwlReportRoot),(Join-Path $env:LOCALAPPDATA 'SwitchingBox.NightOptimization.v24\Reports'),(Join-Path $env:LOCALAPPDATA 'SwitchingBox.NightOptimization.v23\Reports'),(Join-Path $env:LOCALAPPDATA 'SwitchingBox.NightOptimization.v21\Reports'),(Join-Path $env:LOCALAPPDATA 'SwitchingBox.Owl.Dev-Report7d\Reports'),$legacy)){
   if(!(Test-Path -LiteralPath $root -PathType Container)){continue}
   try{
    if((Get-Item -LiteralPath $root).Attributes -band [IO.FileAttributes]::ReparsePoint){$partial=$true;continue}

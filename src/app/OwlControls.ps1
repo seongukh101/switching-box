@@ -8,7 +8,14 @@ $script:owlTray=$null
 $script:owlMenu=$null
 $script:owlFile=$null
 $script:owlSession=[datetimeoffset]::Now
-function Send-Owl($data){$view.CoreWebView2.PostWebMessageAsJson(($data|ConvertTo-Json -Compress -Depth 6))}
+function Send-Owl($data){
+ # Translate only known UI message fields, not process names, identifiers or stored evidence.
+ foreach($key in @('nightStartup','startup','sensorSetup')){
+  if($data[$key] -and $data[$key].message){$data[$key].message=SbText ([string]$data[$key].message)}
+ }
+ if($data.nightOptMessage){$data.nightOptMessage=SbText ([string]$data.nightOptMessage)}
+ $view.CoreWebView2.PostWebMessageAsJson(($data|ConvertTo-Json -Compress -Depth 6))
+}
 
 function Get-OwlStartupPath{Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::Startup)) 'Switching Box Owl Controls v18.lnk'}
 function Get-OwlAccountSid{[Security.Principal.WindowsIdentity]::GetCurrent().User.Value}
@@ -65,10 +72,10 @@ function Initialize-OwlControls{
 function Hide-OwlWindow{
   if(!$script:owlTray){
    $script:owlMenu=[Windows.Forms.ContextMenuStrip]::new()
-   [void]$script:owlMenu.Items.Add('창 열기',$null,{Show-OwlWindow})
-   [void]$script:owlMenu.Items.Add('완전히 종료',$null,{$script:owlQuit=$true;$form.Close()})
+   [void]$script:owlMenu.Items.Add((SbText '창 열기'),$null,{Show-OwlWindow})
+   [void]$script:owlMenu.Items.Add((SbText '완전히 종료'),$null,{$script:owlQuit=$true;$form.Close()})
    $script:owlTray=[Windows.Forms.NotifyIcon]::new()
-   $script:owlTray.Icon=$form.Icon;$script:owlTray.Text=if($NightObserve){'스위칭 박스 · 야간 관제실'}elseif($NightPreview){'스위칭 박스 · 야간 관제실 미리보기'}else{'스위칭 박스'};$script:owlTray.ContextMenuStrip=$script:owlMenu
+   $script:owlTray.Icon=$form.Icon;$script:owlTray.Text=if($NightObserve){(SbText '스위칭 박스 · 야간 관제실')}elseif($NightPreview){(SbText '스위칭 박스 · 야간 관제실 미리보기')}else{(SbText '스위칭 박스')};$script:owlTray.ContextMenuStrip=$script:owlMenu
    $script:owlTray.Add_DoubleClick({Show-OwlWindow})
   }
   $script:owlTray.Visible=$true
@@ -81,7 +88,7 @@ function Show-OwlWindow{
  if($script:owlTray){$script:owlTray.Visible=$false}
  if($view.CoreWebView2){Send-Owl @{uiHidden=$false}}
 }
-function Get-OwlReportRoot{Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'SwitchingBox.NightOptimization.v24\Reports'}
+function Get-OwlReportRoot{Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'SwitchingBox.NightOptimization.v25\Reports'}
 function Add-OwlRow($kind,$message,$ts,$detail=$null){
  $row=@{kind=$kind;text=$message;ts=$ts};if($detail){$row.detail=$detail}
  $script:owlRows.Add($row)
@@ -164,7 +171,7 @@ function Close-OwlControls{
 }
 
 function Get-OwlCloseChoice([switch]$Inspect){
- $d=[Windows.Forms.Form]::new();$d.Text='스위칭 박스 닫기';$d.Icon=$form.Icon
+ $d=[Windows.Forms.Form]::new();$d.Text=(SbText '스위칭 박스 닫기');$d.Icon=$form.Icon
  $d.StartPosition='CenterParent';$d.ClientSize=[Drawing.Size]::new(490,203)
  $d.AutoScaleMode='None';$d.FormBorderStyle='FixedDialog';$d.MaximizeBox=$false;$d.MinimizeBox=$false;$d.ShowInTaskbar=$false
  $d.BackColor=[Drawing.Color]::FromArgb(19,19,25)
@@ -180,12 +187,12 @@ function Get-OwlCloseChoice([switch]$Inspect){
  $muted=[Drawing.Color]::FromArgb(190,178,201)
  $rule=[Windows.Forms.Panel]::new();$rule.BackColor=$amber;$rule.SetBounds(20,19,3,53);$d.Controls.Add($rule)
  label 'SWITCHING BOX  /  SESSION' 33 20 $amber 9 $true
- label '스위칭 박스를 어떻게 닫을까요?' 33 40 $d.ForeColor 17 $true
- $closeHint=if($NightObserve){'트레이: 실측·켜 둔 최적화 유지   ·   완전 종료: 중지'}elseif($NightPreview){'트레이: 가상 미리보기 유지   ·   완전 종료: 이 창 닫기'}else{'트레이: 실측과 최적화 유지   ·   완전 종료: 둘 다 중지'}
+ label (SbText '스위칭 박스를 어떻게 닫을까요?') 33 40 $d.ForeColor 17 $true
+ $closeHint=if($NightObserve){(SbText '트레이: 실측·켜 둔 최적화 유지   ·   완전 종료: 중지')}elseif($NightPreview){(SbText '트레이: 가상 미리보기 유지   ·   완전 종료: 이 창 닫기')}else{(SbText '트레이: 실측과 최적화 유지   ·   완전 종료: 둘 다 중지')}
  label $closeHint 22 86 $muted 10 $false
  $left=20
  $buttons=@()
- foreach($item in @(@('트레이에 숨기기','No',161),@('완전히 종료','Yes',153),@('취소','Cancel',114))){
+ foreach($item in @(@((SbText '트레이에 숨기기'),'No',161),@((SbText '완전히 종료'),'Yes',153),@((SbText '취소'),'Cancel',114))){
   $bt=[Windows.Forms.Button]::new();$bt.Text=$item[0];$bt.DialogResult=$item[1]
   $bt.UseVisualStyleBackColor=$false;$bt.FlatStyle='Flat';$bt.FlatAppearance.BorderSize=1
   $bt.FlatAppearance.BorderColor=if($item[1] -eq 'No'){$amber}else{[Drawing.Color]::FromArgb(90,77,104)}

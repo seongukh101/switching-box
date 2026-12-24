@@ -1,6 +1,7 @@
 ﻿[CmdletBinding()]
 param([switch]$Smoke,[switch]$Live,[string]$LiveLog,[switch]$Thermal,[switch]$ThermalVerify,[switch]$MotionSmoke,[switch]$CpuPilotSmoke,[switch]$AutoLaunchSmoke,[switch]$ControlsSmoke,[switch]$QuietStartup,[switch]$ClockCompare,[switch]$NightPreview,[switch]$NightPreviewVerify,[switch]$NightObserve,[switch]$NightObserveVerify,[switch]$NightObserveStartup)
 $ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'Language.ps1')
 if($NightObserveVerify){$NightObserve=$true}
 if($MotionSmoke){
  if($NightObserve -or $NightObserveVerify -or $NightObserveStartup -or $Live -or $Thermal -or $Smoke -or $CpuPilotSmoke -or $AutoLaunchSmoke -or $ControlsSmoke -or $QuietStartup -or $ClockCompare -or $NightPreview -or $NightPreviewVerify -or $ThermalVerify -or $LiveLog){throw 'Motion check only accepts synthetic input.'}
@@ -12,13 +13,15 @@ if($NightObserveStartup){$QuietStartup=$true}
 $qaSuffix=if($NightObserveVerify -or $MotionSmoke){'.QA'}else{''}
 [bool]$observeFirst=$false
 $script:observeInstance=[Threading.Mutex]::new($true,('Local\SwitchingBox.NightOptimization.v20'+$qaSuffix),[ref]$observeFirst)
-$script:observeShowName='Local\SwitchingBox.ShowDashboard.NightOptimization.v20'+$qaSuffix
+$script:observeShowName='Local\SwitchingBox.ShowDashboard.NightOptimization.v25'+$qaSuffix
 if(!$observeFirst){
  if(!$NightObserveStartup){
+  $shown=$false
   for($retry=0;$retry -lt 12;$retry++){
-   try{$other=[Threading.EventWaitHandle]::OpenExisting($script:observeShowName);[void]$other.Set();$other.Dispose();break}
+   try{$other=[Threading.EventWaitHandle]::OpenExisting($script:observeShowName);[void]$other.Set();$other.Dispose();$shown=$true;break}
    catch [Threading.WaitHandleCannotBeOpenedException]{Start-Sleep -Milliseconds 100}
   }
+  if(!$shown -and !$NightObserveVerify -and !$MotionSmoke){Add-Type -AssemblyName System.Windows.Forms;[void][Windows.Forms.MessageBox]::Show((SbText '이전 스위칭 박스를 완전히 종료한 뒤 켜 주세요.'),'Switching Box v25')}
  }
  $script:observeInstance.Dispose()
  exit
@@ -44,14 +47,14 @@ try{
  if(![Microsoft.Web.WebView2.Core.CoreWebView2Environment]::GetAvailableBrowserVersionString()){throw 'WebView2 Runtime missing'}
 }catch{
  if($Live -and !$QuietStartup){
-  [void][Windows.Forms.MessageBox]::Show('Microsoft Edge WebView2 Runtime을 확인해 주세요. 회사 PC에서는 IT 담당자에게 설치를 요청해 주세요.','스위칭 박스')
+  [void][Windows.Forms.MessageBox]::Show((SbText 'Microsoft Edge WebView2 Runtime을 확인해 주세요. 회사 PC에서는 IT 담당자에게 설치를 요청해 주세요.'),(SbText '스위칭 박스'))
  }
  throw
 }
 $form=[Windows.Forms.Form]::new()
 $form.Icon=[Drawing.Icon]::new((Join-Path $PSScriptRoot 'Owl.ico'))
-$form.Text='Switching Box | 야간 관제실 · CPU 최적화'
-if($NightPreview){$form.Text='Switching Box | 야간 관제실 · 가상 데이터'}
+$form.Text=(SbText 'Switching Box | 야간 관제실 · CPU 최적화')
+if($NightPreview){$form.Text=(SbText 'Switching Box | 야간 관제실 · 가상 데이터')}
 $form.StartPosition='CenterScreen'
 $area=[Windows.Forms.Screen]::PrimaryScreen.WorkingArea
 $form.Size=[Drawing.Size]::new([Math]::Min([int](1280*$script:uiScale),$area.Width),[Math]::Min([int](940*$script:uiScale),$area.Height))
@@ -60,7 +63,7 @@ $form.BackColor=[Drawing.Color]::FromArgb(18,14,22)
 $view=[Microsoft.Web.WebView2.WinForms.WebView2]::new()
 $view.Dock='Fill'
 $view.CreationProperties=[Microsoft.Web.WebView2.WinForms.CoreWebView2CreationProperties]::new()
-$view.CreationProperties.UserDataFolder=Join-Path $env:LOCALAPPDATA ('SwitchingBox.NightOptimization.v24\Profile'+$qaSuffix)
+$view.CreationProperties.UserDataFolder=Join-Path $env:LOCALAPPDATA ('SwitchingBox.NightOptimization.v25\Profile'+$qaSuffix)
 $form.Controls.Add($view)
 $script:showOwlEvent=$null
 if(($Live -or ($ControlsSmoke -and $QuietStartup)) -and !$ThermalVerify -and !$ClockCompare){
@@ -136,9 +139,10 @@ $script:liveCpuNextSync=[DateTime]::MinValue;$timer=[Windows.Forms.Timer]::new()
 $script:result='Not completed';$script:stage='boot'
 $script:until=[DateTime]::UtcNow.AddSeconds(38)
 if(($Smoke -or $MotionSmoke) -and ($Live -or $Thermal)){throw 'Smoke and Live are separate modes.'}
-$script:previewUrl='https://switching-box-preview.invalid/Dashboard.html'
+$script:previewUrl='https://switching-box-preview.invalid/'+$(if($script:sbLocale -eq 'en'){'Dashboard.en.html'}else{'Dashboard.html'})
 if($Live -or $CpuPilotSmoke -or $AutoLaunchSmoke -or $ControlsSmoke){$script:previewUrl+='?live=1'}; if($CpuPilotSmoke -or $ClockCompare){$script:previewUrl+='&noAuto=1'};if($ControlsSmoke){$script:previewUrl+='&noAuto=1&controls=1'}
 if($NightObserve){$script:previewUrl+='&noAuto=1&observeOnly=1&optimizeAuto=1'}
+$script:previewUrl+= $(if($script:previewUrl.Contains('?')){'&'}else{'?'})+'langPref='+$script:sbPreference
 
 $script:collectJob=$null
 $script:lastRead=[datetime]::MinValue
@@ -209,7 +213,7 @@ function Get-SbSensorPath([string]$prefix){
  Join-Path ([Environment]::GetFolderPath('ProgramFiles')) ($prefix+$sid)
 }
 function Find-SbSensorPath{
- foreach($prefix in 'SwitchingBox.FullPilotSensor.v18-','SwitchingBox.FullPilotSensor.v17-','SwitchingBox.FullPilotSensor.v16-','SwitchingBox.FullPilotSensor.v15-','SwitchingBox.FullPilotSensor.v14-','SwitchingBox.FullPilotSensor.v13-','SwitchingBox.FullPilotSensor.v12-','SwitchingBox.FullPilotSensor.v11-','SwitchingBox.FullPilotSensor.v10-','SwitchingBox.FullPilotSensor.v9-','SwitchingBox.FullPilotSensor.v8-','SwitchingBox.FullPilotSensor.v7-','SwitchingBox.FullPilotSensor.v6-','SwitchingBox.FullPilotSensor.v5-','SwitchingBox.FullPilotSensor.v3-','SwitchingBox.FullPilotSensor.v2-','SwitchingBox.GuiPilotSensor.v1-','SwitchingBox.FullPilotSensor.v10-','SwitchingBox.FullPilotSensor.v9-','SwitchingBox.FullPilotSensor.v8-','SwitchingBox.FullPilotSensor.v7-','SwitchingBox.FullPilotSensor.v6-','SwitchingBox.FullPilotSensor.v5-','SwitchingBox.FullPilotSensor.v3-','SwitchingBox.FullPilotSensor.v2-','SwitchingBox.GuiPilotSensor.v1-','SwitchingBox.PilotSensor.v1-','SwitchingBox.SensorStartup.v1-'){
+ foreach($prefix in 'SwitchingBox.FullPilotSensor.v25-','SwitchingBox.FullPilotSensor.v18-','SwitchingBox.FullPilotSensor.v17-','SwitchingBox.FullPilotSensor.v16-','SwitchingBox.FullPilotSensor.v15-','SwitchingBox.FullPilotSensor.v14-','SwitchingBox.FullPilotSensor.v13-','SwitchingBox.FullPilotSensor.v12-','SwitchingBox.FullPilotSensor.v11-','SwitchingBox.FullPilotSensor.v10-','SwitchingBox.FullPilotSensor.v9-','SwitchingBox.FullPilotSensor.v8-','SwitchingBox.FullPilotSensor.v7-','SwitchingBox.FullPilotSensor.v6-','SwitchingBox.FullPilotSensor.v5-','SwitchingBox.FullPilotSensor.v3-','SwitchingBox.FullPilotSensor.v2-','SwitchingBox.GuiPilotSensor.v1-','SwitchingBox.FullPilotSensor.v10-','SwitchingBox.FullPilotSensor.v9-','SwitchingBox.FullPilotSensor.v8-','SwitchingBox.FullPilotSensor.v7-','SwitchingBox.FullPilotSensor.v6-','SwitchingBox.FullPilotSensor.v5-','SwitchingBox.FullPilotSensor.v3-','SwitchingBox.FullPilotSensor.v2-','SwitchingBox.GuiPilotSensor.v1-','SwitchingBox.PilotSensor.v1-','SwitchingBox.SensorStartup.v1-'){
   $dir=Get-SbSensorPath $prefix
   if([IO.File]::Exists((Join-Path $dir 'TaskAcl-v2.ok'))){return $dir}
  }
@@ -247,7 +251,7 @@ function Open-SbPawnIo{
   return
  }
  try{
-  $go=[Windows.Forms.MessageBox]::Show($form,'CPU 온도와 클럭 측정에 필요한 공식 PawnIO를 설치할까요? 설치 창에서 서명된 공식 버전을 사용해 주세요. 설치하지 않아도 최적화는 계속돼요.','CPU 온도·클럭 측정',[Windows.Forms.MessageBoxButtons]::YesNo,[Windows.Forms.MessageBoxIcon]::Question)
+  $go=[Windows.Forms.MessageBox]::Show($form,(SbText 'CPU 온도와 클럭 측정에 필요한 공식 PawnIO를 설치할까요? 설치 창에서 서명된 공식 버전을 사용해 주세요. 설치하지 않아도 최적화는 계속돼요.'),(SbText 'CPU 온도·클럭 측정'),[Windows.Forms.MessageBoxButtons]::YesNo,[Windows.Forms.MessageBoxIcon]::Question)
   if($go -ne 'Yes'){return}
   $pi=[Diagnostics.ProcessStartInfo]::new($p);$pi.UseShellExecute=$true
   $script:sbPawnInstaller=[Diagnostics.Process]::Start($pi)
@@ -371,6 +375,7 @@ $timer.Add_Tick({
       if(([uri]$e.Source).Scheme -ne 'https' -or ([uri]$e.Source).Host -ne 'switching-box-preview.invalid'){return}
       try{$m=$e.TryGetWebMessageAsString()|ConvertFrom-Json
        if($NightObserve){
+        if($m.cmd -eq 'language-change' -and $m.language -in @('auto','ko','en')){$ok=Set-SbLanguage $m.language;Send-Owl @{languageSetting=@{ok=$ok;preference=$script:sbPreference}};return}
         if($m.cmd -eq 'startup-status'){Send-NightStartupOption;return}
         if($m.cmd -eq 'startup-change' -and $m.enabled -is [bool]){Send-NightStartupOption $m.enabled;return}
         if($m.cmd -eq 'pc-summary'){Request-SbPcInfo ($m.refresh -eq $true);return}

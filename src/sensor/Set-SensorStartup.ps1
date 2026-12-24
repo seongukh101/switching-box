@@ -7,8 +7,8 @@ if(!( [Security.Principal.WindowsPrincipal]::new($id).IsInRole([Security.Princip
 $sid=$id.User.Value
 if($sid -ne $ExpectedSid){exit 15}
 if($sid -notmatch '^S-1-[0-9]+(?:-[0-9]+)+$'){exit 11}
-$task='SwitchingBox-FullPilotSensor-v18-'+$sid
-$root=Join-Path ([Environment]::GetFolderPath('ProgramFiles')) ('SwitchingBox.FullPilotSensor.v18-'+$sid)
+$task='SwitchingBox-FullPilotSensor-v25-'+$sid
+$root=Join-Path ([Environment]::GetFolderPath('ProgramFiles')) ('SwitchingBox.FullPilotSensor.v25-'+$sid)
 try{
  if($Mode -eq 'Disable'){
   $old=Get-ScheduledTask -TaskName $task -TaskPath '\' -ErrorAction SilentlyContinue

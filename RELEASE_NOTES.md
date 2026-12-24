@@ -1,38 +1,33 @@
-# 스위칭 박스 v24 시험판 1
+# Switching Box v25 Preview 1 🦉
 
-내 PC가 왜 바쁜지, 부엉이가 알려 드려요.
+**English and Korean, one little owl.**  
+See why your PC is busy and let Switching Box quietly manage eligible background CPU pressure.
 
-![스위칭 박스 메인 화면](https://github.com/seongukh101/switching-box/raw/main/docs/hero.png)
+![English v25 interface](https://github.com/seongukh101/switching-box/raw/v25-preview1/docs/v25-en-home.png)
+*Demo data from an isolated UI check.*
 
-PC가 빨라지는 앱은 아닙니다. 하지만 신경 쓰지 않아도, 부엉이가 최선을 다해 관리해 드립니다.
+### What's new
+- Natural English UI alongside Korean; automatic Windows display-language selection and a manual preference (fully restart to apply).
+- Separate v25 installation and safe migration of verified earlier startup shortcuts. v24 remains available.
+- Existing PawnIO preserved; sensor connection is separate from core optimization. Core optimizer engine unchanged from v24.
 
-- **왜 바빴는지** 어느 앱 때문이었는지 쉬운 말로 알려 줍니다.
-- **정말 바쁠 때만** 뒤쪽 앱이 잠깐 양보하게 하고, 원래대로 돌려놓습니다.
-- **온도와 사용량**을 다이얼과 유리그릇으로 보여 줍니다.
+**Download `SwitchingBox-v25-preview1-win-x64.zip` below.** Extract it, fully exit the older app from its tray, and run SwitchingBoxSetup.exe. The installer is unsigned; Windows may warn or block it. Do not disable Windows security. Sensor helper/PawnIO setup may require administrator approval; declining does not prevent core installation. Default removal keeps PawnIO; select removal only if intended.
 
-![최근 5분 그래프와 설명](https://github.com/seongukh101/switching-box/raw/main/docs/insight.png)
+The developer reported normal operation of the candidate on his PC. Isolated installer/removal, payload integrity, startup migration, language selection and bilingual synthetic screens passed. More real-device clean installs, sign-in, sensors/removal and long-run testing are needed. No measured speed-up claim.
 
-<sub>그림의 앱 이름과 수치는 예시입니다.</sub>
+### 한국어
+영어·한국어 지원, Windows 표시 언어 자동 선택 및 수동 전환, 별도 v25 설치, 기존 자동 시작 항목 확인·이전, 기존 PawnIO 유지. 최적화 핵심 엔진은 v24와 같습니다.
 
-아래 Assets에서 **SwitchingBox-v24-preview1-win-x64.zip**을 받으세요.
+기존 앱을 트레이에서 완전히 종료한 후 ZIP을 풀고 SwitchingBoxSetup.exe를 실행하세요. 서명되지 않은 Windows 11 x64 시험판입니다. 보안 기능은 끄지 마세요. 센서 관리자 승인 요청을 거절해도 본체 설치는 가능합니다. 개발자 PC에서 정상 동작을 보고했고 격리 검수를 통과했지만, 실제 다양한 PC에서 설치·로그인·센서·제거·장시간 동작 검수는 더 필요합니다.
 
-## 받기 전에 읽어 주세요
+### Checksums / 파일 확인
 
-- **코드 서명이 없습니다.** Windows가 경고하거나 막을 수 있습니다. Windows 보안 기능은 끄지 마세요.
-- **관리자 승인과 PawnIO 드라이버**는 CPU 온도와 클럭을 읽을 때만 씁니다. 거절해도 나머지는 쓸 수 있습니다.
-- 화면은 한국어만 있습니다.
+- Installer SHA-256: `83C926BAA64E4B2A9E0C0E9FFACDA85E972602F3F753E4B92928900EE595B2A4`
+- ZIP SHA-256: `43170093F36D05B1672979387013A66BADBB16445C934DA57A5627F5C6E7940C`
 
-## 아직 확인하지 못했어요
+### Feedback / 의견
+Version and language, what happened, and what you expected. For device issues, Windows version and CPU model if relevant. Do not post private logs or full QA folders publicly.
 
-- WebView2가 없는 PC에서의 자동 설치. 안 되면 [Microsoft 공식 페이지](https://developer.microsoft.com/microsoft-edge/webview2/)에서 WebView2를 먼저 설치해 주세요.
-- 설치 중에 다시 시작이 필요할 때의 안내
-- Windows 10과 그 밖의 여러 PC
-- 실제 업무에서 느껴지는 속도 변화
+오류 또는 번역 의견은 앱 버전·언어·화면·기대한 동작을 알려 주세요. 검수 기록 폴더 전체나 개인 정보가 있는 로그는 공개하지 마세요.
 
-설치와 제거는 이전 설치 파일을 한 번 설치했다가 지운 Windows 11 PC(Ryzen 7 9800X3D)에서 검수했습니다.
-
-## 파일 확인
-
-`SwitchingBoxSetup.exe` SHA-256
-
-`DC991EE3DA9FD8DD9301D5EFEF455494B90331FFF0F7B5ABD92DCCE46CAA4C19`
+[Source license](https://github.com/seongukh101/switching-box/blob/v25-preview1/LICENSE) · [Artwork rights](https://github.com/seongukh101/switching-box/blob/v25-preview1/ASSETS-LICENSE.md) · [Third-party notices](https://github.com/seongukh101/switching-box/blob/v25-preview1/THIRD-PARTY-NOTICES.md)

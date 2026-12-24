@@ -154,3 +154,8 @@ header{min-height:65px}.scene{width:100%;max-width:none}.scene .far{width:max(15
 .inacts{display:grid;gap:8px}.inacts:empty{display:none}.inacts .btn{min-height:40px;font-size:14px;padding:0 14px;border-radius:12px;justify-content:flex-start}
 .rowacts,thead th:last-child{text-align:right!important}.rowacts .mini{padding-inline:9px}.rowacts .mini+.mini{margin-left:5px}#sbProcessRows .meter{grid-template-columns:48px 42px;gap:6px}
 @media(max-width:700px){.insight{grid-template-columns:minmax(0,1fr)}.inacts{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}}
+
+/* v25 language preference: no UI animation or layout behavior changed. */
+.sb-language{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end;font-size:12px}.sb-language select{background:#272430;color:#f6f2ed;border:1px solid #7b707c;border-radius:8px;padding:5px 8px;max-width:140px}.sb-language small{font-size:11px;max-width:185px;color:#e3d0c6}.sb-language label{white-space:nowrap}.sb-language select:focus-visible{outline:2px solid #55e2eb}
+
+html[lang=en] .acts .btn{white-space:normal;line-height:1.15;min-height:42px}html[lang=en] .status h1{overflow-wrap:anywhere}html[lang=en] .insight h3{overflow-wrap:anywhere}

@@ -67,8 +67,8 @@ try{
 $report={param($n) if($writer){try{$writer.WriteLine($n)}catch{}}}
 try{
  & $report 1
- $taskName='SwitchingBox-FullPilotSensor-v18-'+$sid
- $root=Join-Path ([Environment]::GetFolderPath('ProgramFiles')) ('SwitchingBox.FullPilotSensor.v18-'+$sid)
+ $taskName='SwitchingBox-FullPilotSensor-v25-'+$sid
+ $root=Join-Path ([Environment]::GetFolderPath('ProgramFiles')) ('SwitchingBox.FullPilotSensor.v25-'+$sid)
  $hostFile=Join-Path $root 'Owl.SensorHost.exe'
  $svc=New-Object -ComObject Schedule.Service
  $svc.Connect();$folder=$svc.GetFolder('\')

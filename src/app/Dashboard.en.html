@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Switching Box · Owl Control Room</title>
+<link rel="stylesheet" href="App.css"></head><body>
+<div class="scene" aria-hidden="true"><img class="far" src="Owl-Portrait.webp" alt=""><img class="near" src="Owl-Portrait.webp" alt=""></div>
+<main>
+<header>
+ <div class="brand"><svg class="glass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M3 4l5 3h8l5-3v9a9 9 0 01-18 0zM10 15l2 2 2-2"/><circle cx="8" cy="11" r="2"/><circle cx="16" cy="11" r="2"/></svg><div><strong>Switching Box</strong><span>Owl Control Room</span></div></div>
+ <span class="tag" id="sourceTag">v25 Preview · Windows Live</span>
+<div class="sb-language"><label for="sbLanguage">Language</label><select id="sbLanguage"><option value="auto">System default</option><option value="ko">한국어</option><option value="en">English</option></select><small id="sbLanguageNote" role="status"></small></div>
+</header>
+
+<div id="sbHome"><div class="stage">
+ <section class="glass pane thermal" aria-labelledby="h-temp"><h2 id="h-temp">CPU temperature & clock</h2>
+  <div class="dial"><canvas id="saber" aria-hidden="true"></canvas><div><span>Current temperature</span><b><i id="temp" style="font-style:normal"></i><small>°C</small></b><span id="tempNote">Scale: 0–100°C</span></div></div>
+  <div class="reads"><div><span>Outer ring · Clock</span><strong class="mhz" id="mhz"></strong></div><div><span>Inner ring · Temperature</span><strong class="deg" id="temp2"></strong></div></div>
+  <p class="note">Temperature is a guide to heat, not proof of throttling.</p></section>
+
+ <section class="glass status"><div aria-live="polite"><small id="badge"></small><h1 id="status"></h1><p id="hint"></p></div>
+  <div class="acts"><button class="btn main" id="toggle" type="button"></button><button class="btn" id="sbOpenDash" type="button" aria-controls="sbR7" aria-expanded="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 2h5v5H2zM9 2h5v3H9zM9 7.500h5V14H9zM2 9.500h5V14H2z"/></svg>Full dashboard</button></div></section>
+
+ <section class="glass pane usage" aria-labelledby="h-use"><h2 id="h-use">Current usage</h2></section>
+</div>
+
+<section class="glass pane tele" aria-labelledby="teleTitle"><div class="telehead"><div><h2 id="teleTitle" tabindex="-1">Last 5 minutes</h2><p id="teleNote"></p></div><button class="btn" id="reset" type="button" hidden>Back to last 5 min</button></div>
+ <div id="lanes"></div><div class="ticks" id="ticks"></div><div class="marks" id="marks"></div>
+ <div class="insight" id="insight"><div><small><span id="inTag"></span><span id="inWhen"></span></small><h3 id="inTitle">Preparing peak analysis.</h3><p id="inWhy"></p><p class="sub" id="inDid"></p><p class="sub note2" id="inNote" role="status"></p></div><div class="inacts" id="inActs"></div></div></section>
+
+<section class="glass pane lower" aria-labelledby="h-log"><div><h2 id="h-log">Activity log</h2><p class="sub" id="event"></p><ol id="log"></ol><label class="startup"><input type="checkbox" id="owlStartupCheck" disabled> Start with Windows</label><p class="sub" id="owlStartupStatus" role="status">Checking startup status…</p><label class="startup"><input type="checkbox" id="groupMode"> Prioritize the active app (including browsers)</label><p class="sub">When CPU load is high, multi-process background apps can yield CPU priority for up to six seconds. Apps keep running. Off by default.</p></div>
+ <figure class="owl" id="owlGadget" data-mode="read"><span id="owlGadgetLabel" aria-hidden="true">Writing</span><img id="owlGadgetBook" src="Owl-Juhee-writing.png" alt=""><img id="owlGadgetCoffee" src="Owl-Juhee-coffee.png" alt="" hidden><canvas id="owlGadgetInk" aria-hidden="true" hidden></canvas><button class="btn" type="button" id="owlGadgetPause" aria-pressed="false">Pause animation</button></figure></section>
+</div>
+<div id="sbR7" hidden>
+<nav class="back glass" aria-label="Navigation"><button class="btn" id="sbBackHome" type="button"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3 2 8l5 5M2.500 8H14"/></svg>Back to home</button></nav>
+<section class="hero"><img src="Night-Control-Room.webp" alt=""><div><small>Juhee's Night Control Room</small><h2 id="sbRTitle" tabindex="-1">Switching Box at a glance</h2><p>Your PC's workload and the owl's actions, all in one place.</p></div></section>
+<div class="kpis" id="kpis"></div>
+<section class="glass pane specs" id="sbPcSpecs" aria-label="My PC specs"><div><h3>CPU</h3><strong id="sbSpecCpu">Checking…</strong><small id="d-mhz"></small></div><div><h3>Memory</h3><strong id="sbSpecRam">Checking…</strong><small id="sbSpecRamMax" hidden></small></div><div><h3>Graphics</h3><ul id="sbSpecGpu"><li>Checking…</li></ul></div></section>
+<div id="teleSlot"></div>
+<div class="board"><section class="glass pane" aria-labelledby="h-proc"><h2 id="h-proc">App usage</h2><p class="sub">Apps being adjusted or recently restored stay at the top. &lsquo;Yield for 1 min&rsquo; lets the active app take CPU priority.</p><p class="sub note2" id="procNote" role="status"></p><p class="sub" id="sbProcCaption" role="status">Waiting for the first sample.</p>
+ <div class="tablebox" tabindex="0" role="group" aria-label="App usage table"><table><thead><tr><th scope="col">App</th><th scope="col">Type</th><th scope="col">CPU</th><th scope="col">Memory</th><th scope="col">Switching Box action</th><th scope="col"><span class="sub">Controls</span></th></tr></thead><tbody id="sbProcessRows"></tbody></table></div><button class="mini" id="sbProcAll" type="button" hidden>Show all processes</button></section>
+ <div class="side"><section class="glass pane" aria-labelledby="h-act"><h2 id="h-act">Owl's recent actions</h2><p class="sub" id="sbNightRecentEmpty">No recent confirmed actions.</p><ol class="plain" id="sbNightRecent"></ol></section>
+ <section class="glass pane" id="sbWinUpdatesCard" aria-labelledby="h-upd"><div class="rowhead"><h2 id="h-upd">Windows Update</h2><button class="mini" type="button" id="sbWinUpdatesRefresh">Refresh</button></div><p class="okline" id="sbWinUpdatesRestart">Checking whether a restart is needed…</p><p class="sub" id="sbWinUpdatesBuild" hidden></p><ul class="plain" id="sbWinUpdatesList"></ul><p class="sub" id="sbWinUpdatesNote" role="status">Checking local update history…</p></section></div></div>
+<details class="glass pane extras"><summary>History & diagnostics</summary><section><div><h3>Activity over the last 7 days</h3><div class="history"><label for="sbRPick">Monitoring session</label><select id="sbRPick"><option value="">Last 5 minutes</option></select><button class="mini" id="sbRRefresh" type="button">Refresh history</button></div><p class="sub" id="sbRStatus" role="status">Waiting for saved history.</p><h4 id="sbRSelected"></h4><p class="sub" id="sbRGraphScale"></p><div id="sbRSeries"></div><div id="sbRTimeline" aria-label="Optimization events"></div><ol class="plain" id="sbRRows"></ol><div id="sbRDetail" hidden aria-live="polite"></div><button class="mini" id="sbRCloseCard" type="button" hidden>Close details</button></div><div><h3>Diagnostics</h3><p class="sub">These advanced diagnostics are disabled in this preview.</p><div class="diag"><button class="mini" type="button" id="sbRFile" disabled>Check file usage</button><button class="mini" type="button" id="sbRPorts" disabled>Check ports & connections</button><button class="mini" type="button" id="sbRTrend" disabled>Check resource trends</button></div><div class="sub" id="sbRDiag" aria-live="polite"></div></div></section></details>
+</div>
+<footer><span>Automatic CPU priority management starts when the app opens. Action logs stay on this PC.</span><label><input type="checkbox" id="still"> Pause gauges</label></footer>
+</main>
+
+<script id="fs-bowl" type="x-shader">
+precision highp float;uniform vec2 R;uniform float T,Y,W,A;uniform vec3 C;
+const float H=.866,E=.17,I=.95;
+float hash(float n){return fract(sin(n*127.1)*43758.5453);}
+float bx(float v,float c,float w,float s){return smoothstep(w+s,w-s,abs(v-c));}
+// A small studio: cool window, warm lamp, violet and aqua neon. Everything the glass and syrup show comes from here.
+vec3 env(vec3 d){
+ vec3 c=mix(vec3(.018,.012,.024),vec3(.10,.07,.12),smoothstep(-.7,1.,d.y));
+ float win=bx(d.x,-.52,.17,.03)*bx(d.y,.50,.27,.03);win*=1.-.75*bx(d.x,-.52,.014,.01);win*=1.-.75*bx(d.y,.52,.014,.01);
+ c+=win*vec3(1.9,1.95,2.1);
+ c+=bx(d.x,.66,.05,.05)*bx(d.y,.25,.42,.12)*vec3(1.5,.62,.22);
+ c+=bx(d.x,-.88,.05,.05)*bx(d.y,-.1,.5,.2)*vec3(.55,.18,.9);
+ c+=bx(d.x,.92,.04,.04)*bx(d.y,-.2,.45,.2)*vec3(.08,.7,.8);
+ return c;}
+float wave(float x,float z){return .010*sin(x*4.2+T*.85+z*2.)+.006*sin(x*7.3-T*.62-z*3.4)+W*x;}
+void main(){
+ float px=2.36/R.x;vec2 p=vec2((gl_FragCoord.x-R.x*.5)*px,(gl_FragCoord.y-R.y)*px+.26);
+ float x=p.x,y=p.y,f=length(vec2(x,y/H)),aa=px*1.4;
+ vec3 col=vec3(0.);float al=0.;
+ float lid=length(vec2(x,y/E));
+ float inside=max(step(y,0.)*smoothstep(1.+aa,1.-aa,f),smoothstep(1.+aa*4.,1.-aa*4.,lid));
+ // Light that leaves the bowl and lands beneath it.
+ float fill=clamp(1.+Y/H,0.,1.);
+ col+=C*(.05+.24*fill)*exp(-pow(x/.52,2.)-pow((y+.95)/.05,2.));
+ if(inside>0.){
+  float zz=sqrt(max(0.,1.-min(f*f,1.)));vec3 n=normalize(vec3(x,y/H,zz+.001));vec3 v=vec3(0.,0.,-1.);
+  vec3 g=env(normalize(vec3(-x*.35,-y*.3,-1.)))*.45;float ga=.16;
+  float w=sqrt(max(0.,1.-Y*Y/(H*H)))*I;float s=sqrt(max(0.,w*w-x*x));
+  float yf=Y+wave(x,1.)-E*s,yb=Y+wave(x,-1.)+E*s;
+  float inner=smoothstep(I+aa,I-aa,f);float in2=step(abs(x),w)*inner*A;
+  float body=in2*smoothstep(yf+aa,yf-aa,y);float disc=in2*smoothstep(yb+aa,yb-aa,y)*(1.-body);
+  if(body>0.){
+   vec2 q=vec2(x,y/H)/I;float z=sqrt(max(0.,1.-dot(q,q)));
+   // Slow density streaks: what makes clear syrup read as syrup rather than water.
+   float st=sin(q.x*6.+2.2*sin(q.y*3.4+T*.16)+T*.10)*.5+.5;float st2=sin(q.x*13.-q.y*5.+3.*sin(q.y*2.6-T*.12))*.5+.5;
+   vec3 m=normalize(vec3(q+vec2((st-.5)*.16,(st2-.5)*.06),z+.04));vec3 r=refract(v,m,1./1.47);
+   vec3 back=normalize(vec3(-q.x*1.25+r.x*.9,-q.y*1.1+r.y*.7+.10,-.55));
+   float len=z*1.55;vec3 tr=exp(-(1.02-C)*len*(.95+.35*st));
+   vec3 e=env(back);e=e/(1.+e*1.15)*1.25+vec3(.018,.016,.02)*(.4+.6*st2);
+   vec3 b=e*tr;
+   float deep=smoothstep(-.1,-1.,q.y);float edge=dot(q,q);
+   b+=C*(pow(edge,5.)*.70*deep+.016*len+.02*st*st2);                     // light gathered by the curved wall
+   b+=mix(C,vec3(1.),.5)*1.5*exp(-pow((length(q-vec2(.10,.13))-.92)/.030,2.))*smoothstep(-.40,-.92,q.y)*(.72+.28*st); // caustic crescent
+   b+=C*.34*exp(-(yf-y)*15.);                                           // glow under the skin
+   for(int i=0;i<8;i++){float k=float(i);float rad=.011+.017*hash(k+3.);vec2 c=vec2((hash(k+11.)-.5)*1.25,-.12-.80*fract(hash(k+5.)-T*.006*(.4+hash(k))));
+    c.x+=.015*sin(T*.3+k*2.);float d=length((q-c)*vec2(1.,H));float o=smoothstep(rad+aa,rad-aa,d);
+    b=mix(b,b*.72+C*.10,o*.6);b+=vec3(1.)*(.55*smoothstep(rad*.34,0.,abs(d-rad*.86))*smoothstep(-.2,1.,dot(normalize(q-c+.0001),vec2(-.6,.75)))+.75*smoothstep(rad*.38,0.,length((q-c)-vec2(.35,-.35)*rad)))*o;}
+   g=mix(g,b,body);ga=mix(ga,.60,body);}
+  if(disc>0.){
+   float z=(yf+yb-2.*y)/max(.02,yb-yf);float ex=.02;
+   float dx=(wave(x+ex,z)-wave(x-ex,z))/(2.*ex);vec3 m=normalize(vec3(-dx*3.+x*.25,1.,.32+.25*sin(z*3.+x*4.+T*.5)*.4));
+   vec3 rf=reflect(normalize(vec3(x*.2,-.30,-1.)),m);float fr=.10+.75*pow(1.-clamp(dot(m,normalize(vec3(0.,.34,1.))),0.,1.),2.2);
+   vec3 d=C*(.11+.12*(1.-abs(z)))+vec3(.02);d+=env(vec3(rf.x*1.25,rf.y*.8,rf.z))*fr*1.5;
+   d+=vec3(1.)*.34*exp(-pow((x+.28*w-z*.16)/(.20*w+.01),2.))*smoothstep(.95,.1,abs(z-.1));
+   g=mix(g,d,disc);ga=mix(ga,.70,disc);}
+  // Rounded meniscus where syrup clings to glass.
+  float line=exp(-pow((y-yf)/(aa*1.5),2.))*in2;float lb=exp(-pow((y-yb)/(aa*1.1),2.))*in2;
+  vec3 sk=mix(C,vec3(1.),.72);g+=sk*(line*(.62+.65*exp(-pow((x+.34)/.22,2.)))+lb*.32);ga=max(ga,max(line,lb)*.9);
+  // Front wall of the glass itself.
+  float yr=-E*sqrt(max(0.,1.-x*x));float ff=smoothstep(yr+.012,yr-.05,y);if(ff>0.){float fr=.045+.95*pow(1.-zz,3.6);vec3 rf=reflect(v,n);
+   vec3 sp=env(vec3(rf.x,rf.y,rf.z));g+=sp*(fr*.55+.08)*ff;
+   float win=bx(n.x,-.50,.15,.02)*bx(n.y+.10*n.x,-.27,.17,.03);win*=(1.-.8*bx(n.x,-.50,.010,.008))*ff;g+=win*vec3(.27,.28,.31);
+   float arc=exp(-pow((f-.90)/.016,2.))*smoothstep(.28,.62,x)*smoothstep(-.88,-.40,y/H)*smoothstep(-.04,-.24,y);g+=arc*vec3(.95,.82,.72)*.75;
+   float wall=smoothstep(I-.02,1.,f);g+=wall*(vec3(.20,.18,.22)+C*.22*fill);ga=max(ga,max(wall*.7,max(win*.28,arc*.6)));}
+  col+=g*inside;al=ga*inside;}
+ // Rim ring, thick glass lip: bright where the window hits it.
+ float ang=atan(y/E,x);float rr=abs(lid-1.)/max(1.,length(vec2(x,y/(E*E))));float rim=smoothstep(.0085+aa,.0085-aa,rr);float rim2=exp(-pow(rr/.020,2.));
+ float lit=.38+1.25*pow(max(0.,cos(ang-2.35)),6.)+.85*pow(max(0.,cos(ang+1.0)),9.)+.35*pow(max(0.,cos(ang-.5)),8.);
+ col+=(rim*.75+rim2*.14)*lit*mix(vec3(1.),C,.18);al=max(al,rim*.62);
+ col=1.-exp(-col*1.55);col=pow(max(col,0.),vec3(.4545));col*=max(al,.0)+(1.-al)*smoothstep(0.,.5,max(col.r,max(col.g,col.b)));
+ gl_FragColor=vec4(col,al);}
+</script>
+<script id="fs-saber" type="x-shader">precision highp float;uniform vec2 R;uniform float T,Vt,Vc,P;uniform vec3 Ct,Cc;
+// A machined dark plate with two circular slits. The lamps sit below the plate: only the slit, its
+// chamfers and a few millimetres of metal ever receive light. Nothing glows in front of the surface.
+const float TAU=6.28318;
+float n1(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(fract(sin(i*91.7)*4375.5),fract(sin((i+1.)*91.7)*4375.5),f);}
+float lamp(vec2 p,float rad,float v,float dir){if(v<=.0005)return 0.;float a=fract(atan(p.x*dir,p.y)/TAU+1.),u=TAU*rad;
+ float past=(a-v)*u,wrap=(1.-a)*u;float lit=past<0.?1.:max(exp(-past/3.2),.5*exp(-wrap/4.));
+ lit*=mix(1.,1.28,exp(-pow(past/7.,2.)));                                  // slightly richer at the reading
+ float head=(fract(T/8.)*1.35-.1)*v;lit*=1.+P*.42*exp(-pow((a-head)*u/15.,2.));  // one slow pulse below the plate
+ return lit*(1.+P*.05*(n1(a*26.-T*1.1)-.5));}
+// True distance to the lit arc, ends included, so spill rounds off instead of stopping at a spoke.
+float reach(vec2 p,float rad,float v,float dir){if(v<=.0005)return 1e4;float a=fract(atan(p.x*dir,p.y)/TAU+1.),e=v*TAU;
+ return a<v?abs(length(p)-rad):min(length(p-rad*vec2(sin(e)*dir,cos(e))),length(p-vec2(0.,rad)));}
+void slit(inout vec3 col,float far,float r,vec2 rd,float rad,float w,float cw,vec3 c,float amt,float px,float brush){
+ float d=r-rad,q=abs(d);float in_=smoothstep(w+px,w-px,q);float ch=smoothstep(w+cw+px,w,q)*(1.-in_);
+ float side=.5-.5*sign(d)*rd.y;                                            // wall facing the viewer catches more
+ float o=max(0.,far-w);float spill=(.125*exp(-o/3.1)+.013*exp(-o/9.))*(.7+.6*brush);
+ col+=c*spill;
+ col+=c*amt*ch*ch*(.16+.62*side);
+ float off=.42*w*rd.y;float src=exp(-pow((d-off)/(w*.50),2.));
+ vec3 deep=c*.34*amt+mix(c,vec3(1.),.58)*src*1.15*amt+vec3(.0015);
+ deep*=mix(.45,1.,smoothstep(w,w*.35,q*(1.+.25*sign(d)*rd.y)));            // slit walls shade the lamp
+ col=mix(col,deep,in_);}
+void main(){
+ float px=390./R.x;vec2 p=(gl_FragCoord.xy-.5*R)*px;float r=length(p),a=atan(p.x,p.y);vec2 rd=p/max(r,.001);
+ float at=lamp(p,110.,Vt,1.),ac=lamp(p,142.,Vc,-1.);
+ float bridge=smoothstep(3.4+px,3.4-px,abs(p.x))*step(0.,p.y);              // solid metal tab at twelve o'clock
+ float wt=1.75,wc=1.05,ct=2.3,cc=1.7;
+ // Radial slope of the machined surface.
+ float s=0.;float dt=r-110.,dc=r-142.;
+ s-=sign(dt)*smoothstep(wt+ct+px,wt+ct-px,abs(dt))*(1.-bridge);s-=sign(dc)*smoothstep(wc+cc+px,wc+cc-px,abs(dc))*(1.-bridge);
+ s+=smoothstep(149.8,151.2,r);s-=smoothstep(99.6,98.2,r);
+ s+=smoothstep(123.1,124.1,r)*smoothstep(125.1,124.9,r)*1.1;s-=smoothstep(124.9,125.1,r)*smoothstep(126.9,125.9,r)*1.1;
+ vec3 n=normalize(vec3(rd*s*1.15,1.)),l=normalize(vec3(-.42,.74,.58));
+ float brush=.55*n1(r*5.3)+.30*n1(r*13.1+4.)+.15*n1(a*90.);
+ float con=pow(.5+.5*cos(2.*(a+.55)),3.);float con2=pow(.5+.5*cos(3.*(a-1.0)),8.);
+ vec3 metal=vec3(.0068,.0060,.0088)*(.75+.5*brush)+vec3(.030,.027,.035)*con*(.65+.7*brush)+vec3(.011,.008,.017)*con2;
+ metal*=.45+.85*max(0.,dot(n,l))/.58*.72;
+ metal+=vec3(.34,.31,.36)*pow(max(0.,dot(n,normalize(l+vec3(0.,0.,1.)))),26.)*smoothstep(.25,.9,abs(s));
+ metal*=1.-.75*exp(-pow((r-125.)/.55,2.));
+ // Milled index slots between the rings; those inside the clock reading let a little light through.
+ float k=a/TAU*60.,id=floor(k+.5);float offx=abs(k-id)*TAU/60.*r;float major=step(mod(abs(id)+.1,5.),.3);
+ float r0=mix(130.8,128.9,major);vec2 b=vec2(offx-mix(.42,.68,major),abs(r-(r0+134.6)*.5)-(134.6-r0)*.5);float sd=length(max(b,0.))+min(max(b.x,b.y),0.);
+ float slot=smoothstep(.35+px*.7,.35-px*.3,sd);float lip=smoothstep(1.5,.4,sd)*(1.-slot);
+ float ia=fract(-id/60.+1.);float on=step(.0005,Vc)*step(ia,Vc)*step(.004,ia);
+ vec3 col=metal;col+=lip*(vec3(.030)*max(0.,-rd.y+.3)+Cc*.045*on);col=mix(col,vec3(.002)+Cc*.30*on+mix(Cc,vec3(1.),.5)*.10*on*major,slot);
+ vec3 plate=col;
+ slit(col,reach(p,110.,Vt,1.),r,rd,110.,wt,ct,Ct,at,px,brush);slit(col,reach(p,142.,Vc,-1.),r,rd,142.,wc,cc,Cc,ac,px,brush);
+ vec3 tab=plate+Ct*at*.02*exp(-abs(dt)/6.);col=mix(col,tab,bridge*max(smoothstep(5.2,4.,abs(dt)),smoothstep(3.9,2.9,abs(dc))));
+ float edge=smoothstep(153.+px*.7,153.-px*.7,r);float al=edge;
+ // Recessed smoked lens in the middle.
+ float lens=smoothstep(97.6+px,97.6-px,r);
+ vec3 g=vec3(.0055,.0042,.0080)+vec3(.012,.010,.017)*smoothstep(-90.,95.,-p.y+r*.2);
+ g*=1.-.62*smoothstep(76.,97.,r)*(.45+.55*max(0.,rd.y));
+ g+=vec3(.055,.050,.065)*exp(-pow((r-95.8)/.7,2.))*max(0.,-rd.y);
+ g+=Ct*at*.018*exp(-(97.6-r)/5.);
+ g+=vec3(.010,.009,.013)*smoothstep(1.2,0.,abs(length(p-vec2(0.,-46.))-124.)-.0)*0.;
+ float hair=exp(-pow((r-86.)/.42,2.))*step(.30,fract(a/TAU*120.));g+=hair*vec3(.032,.028,.038);
+ col=mix(col,g,lens);al=mix(al,.80,lens);
+ // The plate has thickness: a soft shadow on the glass behind it.
+ float rs=length(p+vec2(0.,6.));float sh=.62*exp(-max(0.,rs-151.)/9.);
+ col=1.-exp(-col*2.1);col=pow(col,vec3(.50));
+ float outA=mix(sh*smoothstep(194.,165.,r),al,edge);
+ gl_FragColor=vec4(col*al*edge,outA);}
+</script>
+<script src="Pressure.en.js"></script><script src="Insight.en.js"></script><script src="Report7.en.js"></script><script src="ProcessOverview.en.js"></script><script src="NightPcSummary.en.js"></script><script src="OwlActivityGadget.en.js"></script><script src="App.en.js"></script>
+<script src="Language.js"></script></body></html>
